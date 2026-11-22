@@ -11,5 +11,6 @@ cp -r dist/Tema/. "$S/Tema/"
 # Textos con saltos de línea de Windows para el Bloc de notas
 for f in "$S"/*.txt "$S"/Tema/LEEME-ARTE.txt "$S"/Tema/tema.json; do sed -i 's/\r\{0,1\}$/\r/' "$f"; done
 rm -f dist/Emulador-v1.2.zip
-(cd build-paquete && zip -qr ../dist/Emulador-v1.2.zip Emulador)
+python3 scripts/zipear.py build-paquete Emulador dist/Emulador-v1.2.zip
+python3 scripts/zipear.py build-paquete/Emulador Tema dist/Tema-NocheRetro.zip
 ls -la dist/Emulador-v1.2.zip
