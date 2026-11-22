@@ -1,6 +1,6 @@
 EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
 =======================================================
-Versión 1.1 · Funciona con mGBA
+Versión 1.2 · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).
@@ -38,4 +38,6 @@ TUS DATOS
   computadora, copia la carpeta del programa entera.
 
 ARTE
-  La carpeta "Tema" cambia cómo se ve el programa. Lee Tema\LEEME-ARTE.txt.
+  El botón "Fondo" de la biblioteca cambia la imagen de fondo. Puedes agregar
+  tus propias imágenes en Tema\Fondos. La carpeta "Tema" cambia cómo se ve
+  el programa; lee Tema\LEEME-ARTE.txt.

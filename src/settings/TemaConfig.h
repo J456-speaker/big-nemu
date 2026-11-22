@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 // Colores en formato 0xRRGGBBAA.
 struct ColoresTema {
@@ -19,3 +21,11 @@ struct ConfigTema {
 };
 
 ConfigTema leerConfigTema(const std::filesystem::path& archivoJson);
+
+// Imágenes de fondo: los .png de <tema>/Fondos en orden alfabético; si no hay,
+// <tema>/fondo.png; si tampoco, ninguna.
+std::vector<std::filesystem::path> listarFondos(const std::filesystem::path& carpetaTema);
+// Posición del fondo con ese nombre (sin extensión); 0 si no está.
+size_t indiceFondo(const std::vector<std::filesystem::path>& fondos, const std::string& nombre);
+// Posición del fondo que sigue al de ese nombre, dando la vuelta al final.
+size_t indiceSiguienteFondo(const std::vector<std::filesystem::path>& fondos, const std::string& nombre);

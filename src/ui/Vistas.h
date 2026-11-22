@@ -8,7 +8,7 @@
 
 // ---- Biblioteca ----
 struct AccionBiblioteca {
-  enum Tipo { Nada, Jugar, Agregar, Eliminar, AbrirAjustes } tipo = Nada;
+  enum Tipo { Nada, Jugar, Agregar, Eliminar, AbrirAjustes, CambiarFondo } tipo = Nada;
   std::string id;
 };
 

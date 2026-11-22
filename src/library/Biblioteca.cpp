@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <fstream>
 
+#include "core/Texto.h"
 #include "json.hpp"
 
 namespace fs = std::filesystem;
@@ -16,29 +17,6 @@ int64_t ahora() {
   return std::chrono::duration_cast<std::chrono::seconds>(
              std::chrono::system_clock::now().time_since_epoch())
       .count();
-}
-
-// Minúsculas y sin acentos (Latín-1 en UTF-8) para buscar.
-std::string normalizar(const std::string& s) {
-  static const char* kMapa =  // para U+00C0..U+00FF
-      "aaaaaaaceeeeiiii"
-      "dnooooo*ouuuuyps"
-      "aaaaaaaceeeeiiii"
-      "dnooooo/ouuuuypy";
-  std::string out;
-  for (size_t i = 0; i < s.size(); ++i) {
-    unsigned char c = s[i];
-    if (c == 0xC3 && i + 1 < s.size()) {
-      unsigned char d = s[i + 1];
-      if (d >= 0x80 && d <= 0xBF) {
-        out.push_back(kMapa[d - 0x80]);
-        ++i;
-        continue;
-      }
-    }
-    out.push_back((char)std::tolower(c));
-  }
-  return out;
 }
 
 const char* claveConsola(Consola c) {
@@ -160,10 +138,10 @@ void Biblioteca::marcarJugado(const std::string& id) {
 }
 
 std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden) const {
-  std::string f = normalizar(filtro);
+  std::string f = normalizarTexto(filtro);
   std::vector<Juego> out;
   for (const auto& g : juegos_) {
-    if (f.empty() || normalizar(g.titulo).find(f) != std::string::npos) out.push_back(g);
+    if (f.empty() || normalizarTexto(g.titulo).find(f) != std::string::npos) out.push_back(g);
   }
   if (orden == Orden::Recientes) {
     std::stable_sort(out.begin(), out.end(), [](const Juego& a, const Juego& b) {
@@ -172,7 +150,7 @@ std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden) co
     });
   } else {
     std::stable_sort(out.begin(), out.end(), [](const Juego& a, const Juego& b) {
-      return normalizar(a.titulo) < normalizar(b.titulo);
+      return normalizarTexto(a.titulo) < normalizarTexto(b.titulo);
     });
   }
   return out;

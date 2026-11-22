@@ -17,7 +17,12 @@ class Tema {
   // Libera texturas y audio. Debe llamarse antes de destruir el renderer y de SDL_Quit.
   void liberar();
   void cargar(SDL_Renderer* renderer, const std::filesystem::path& carpeta, float escalaDpi);
-  SDL_Texture* imagen(const std::string& nombre) const;  // nullptr si falta
+  SDL_Texture* imagen(const std::string& nombre) const;  // nullptr si falta ("fondo" = el elegido)
+  // Fondos intercambiables (Tema/Fondos/*.png, o Tema/fondo.png).
+  size_t cantidadFondos() const { return fondos_.size(); }
+  void elegirFondo(const std::string& nombre);
+  std::string siguienteFondo();  // cambia al siguiente y devuelve su nombre
+  std::string nombreFondo() const;
   const ConfigTema& config() const { return config_; }
   void sonar(const std::string& nombre);
   void volumenSonidos(float v) { volumen_ = v; }
@@ -30,6 +35,9 @@ class Tema {
   };
   ConfigTema config_;
   std::map<std::string, SDL_Texture*> imagenes_;
+  std::vector<std::filesystem::path> rutasFondos_;
+  std::vector<SDL_Texture*> fondos_;  // misma posición que rutasFondos_
+  size_t fondoActual_ = 0;
   std::map<std::string, Sonido> sonidos_;
   SDL_AudioStream* streamSonido_ = nullptr;
   SDL_AudioSpec specStream_{};

@@ -129,14 +129,23 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     ImGui::TextUnformatted("Mis juegos");
     ImGui::PopFont();
   }
+  float finLogo = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
 
   float anchoBotones = 150 * dpi;
-  float anchoBuscar = 260 * dpi;
+  float anchoFondo = 110 * dpi;
+  bool hayFondos = tema.cantidadFondos() > 1;
+  float anchoBuscar = 240 * dpi;
   float anchoOrden = 150 * dpi;
   float derecha = ImGui::GetWindowContentRegionMax().x;
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
-  float x = derecha - (anchoBuscar + anchoOrden + 2 * anchoBotones + 3 * ImGui::GetStyle().ItemSpacing.x);
-  ImGui::SetCursorPos(ImVec2(std::max(x, 300 * dpi), y));
+  float x = derecha - (anchoBuscar + anchoOrden + 2 * anchoBotones + 3 * ImGui::GetStyle().ItemSpacing.x +
+                       (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0));
+  float minimo = finLogo + 24 * dpi;
+  if (x < minimo) {  // ventana angosta: el buscador cede espacio
+    anchoBuscar = std::max(120 * dpi, anchoBuscar - (minimo - x));
+    x = minimo;
+  }
+  ImGui::SetCursorPos(ImVec2(x, y));
   ImGui::SetNextItemWidth(anchoBuscar);
   ImGui::InputTextWithHint("##buscar", "Buscar...", e.filtro, sizeof e.filtro);
   ImGui::SameLine();
@@ -149,6 +158,11 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::Button("Agregar juegos", ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
   ImGui::PopStyleColor();
   ImGui::SameLine();
+  if (hayFondos) {
+    if (ImGui::Button("Fondo", ImVec2(anchoFondo, 0))) accion.tipo = AccionBiblioteca::CambiarFondo;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Cambiar el fondo (%s)", tema.nombreFondo().c_str());
+    ImGui::SameLine();
+  }
   if (ImGui::Button("Ajustes", ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
 

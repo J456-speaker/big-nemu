@@ -48,3 +48,12 @@ TEST_CASE("controles: teclado falso") {
 TEST_CASE("controles: nombre de tecla") {
   CHECK(std::string(nombreTecla(SDL_SCANCODE_X)) == "X");
 }
+
+TEST_CASE("ajustes: recuerda el fondo elegido") {
+  CarpetaTemporal t;
+  auto a = ajustesPredeterminados();
+  CHECK(a.fondo.empty());
+  a.fondo = u8"Controles Arcoíris";
+  guardarAjustes(t.ruta, a);
+  CHECK(cargarAjustes(t.ruta).fondo == u8"Controles Arcoíris");
+}

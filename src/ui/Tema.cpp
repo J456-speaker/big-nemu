@@ -11,7 +11,7 @@
 namespace fs = std::filesystem;
 
 namespace {
-const char* kImagenes[] = {"fondo",       "logo",        "tarjeta",    "tarjeta-seleccionada",
+const char* kImagenes[] = {"logo",        "tarjeta",    "tarjeta-seleccionada",
                            "consola-gba", "consola-gbc", "consola-gb", "pausa",
                            "icono"};
 const char* kSonidos[] = {"mover", "elegir"};
@@ -87,6 +87,9 @@ Tema::~Tema() { liberar(); }
 void Tema::liberar() {
   for (auto& [n, t] : imagenes_) SDL_DestroyTexture(t);
   imagenes_.clear();
+  for (SDL_Texture* tx : fondos_) SDL_DestroyTexture(tx);
+  fondos_.clear();
+  rutasFondos_.clear();
   if (streamSonido_) SDL_DestroyAudioStream(streamSonido_);
   streamSonido_ = nullptr;
 }
@@ -97,6 +100,12 @@ void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaD
   for (const char* n : kImagenes) {
     if (SDL_Texture* t = cargarPng(renderer, carpeta / (std::string(n) + ".png"), config_.pixelado))
       imagenes_[n] = t;
+  }
+  for (const auto& r : listarFondos(carpeta)) {
+    if (SDL_Texture* tx = cargarPng(renderer, r, config_.pixelado)) {
+      rutasFondos_.push_back(r);
+      fondos_.push_back(tx);
+    }
   }
   for (const char* n : kSonidos) {
     Sonido s;
@@ -131,8 +140,20 @@ void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaD
 }
 
 SDL_Texture* Tema::imagen(const std::string& nombre) const {
+  if (nombre == "fondo") return fondos_.empty() ? nullptr : fondos_[fondoActual_];
   auto it = imagenes_.find(nombre);
   return it == imagenes_.end() ? nullptr : it->second;
+}
+
+void Tema::elegirFondo(const std::string& nombre) { fondoActual_ = indiceFondo(rutasFondos_, nombre); }
+
+std::string Tema::siguienteFondo() {
+  fondoActual_ = indiceSiguienteFondo(rutasFondos_, nombreFondo());
+  return nombreFondo();
+}
+
+std::string Tema::nombreFondo() const {
+  return rutasFondos_.empty() ? "" : rutasFondos_[fondoActual_].stem().u8string();
 }
 
 void Tema::sonar(const std::string& nombre) {

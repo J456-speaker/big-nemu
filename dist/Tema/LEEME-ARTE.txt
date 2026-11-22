@@ -7,7 +7,6 @@ y vuelve a abrir el programa. Si falta alguno, se usa el arte provisional.
 
 IMÁGENES (PNG; usa transparencia donde la necesites)
 
-  fondo.png                  1920 x 1080   Fondo de la biblioteca. Se recorta para cubrir la ventana.
   logo.png                   600 x 150     Logo o nombre arriba a la izquierda. Fondo transparente.
   tarjeta.png                360 x 400     Marco de cada juego en la lista.
   tarjeta-seleccionada.png   360 x 400     El mismo marco cuando el juego está seleccionado.
@@ -23,10 +22,14 @@ IMÁGENES (PNG; usa transparencia donde la necesites)
   Arriba va el ícono de la consola (el 60% superior) y abajo el nombre del juego,
   así que deja esa parte de abajo con un color liso o suave para que el texto se lea.
 
-EXTRA
+FONDOS (carpeta Fondos)
 
-  fondo-atardecer.png        Fondo alternativo (sol y cuadrícula). Para usarlo, cámbiale el
-                             nombre a fondo.png (y guarda antes el otro con otro nombre).
+  Pon en Tema\Fondos todas las imágenes .png de 1920 x 1080 que quieras.
+  El botón "Fondo" de la biblioteca pasa de una a otra en orden alfabético
+  y el programa recuerda la última que elegiste. El nombre del archivo es
+  el nombre que aparece al cambiarlo (por ejemplo "Mi colección.png").
+  Las imágenes se recortan para cubrir la ventana; deja la esquina de arriba
+  a la izquierda tranquila, que ahí van las tarjetas de los juegos.
 
 OPCIONALES
 

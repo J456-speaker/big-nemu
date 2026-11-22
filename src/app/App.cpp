@@ -170,6 +170,7 @@ bool App::iniciar() {
   ImGui_ImplSDL3_InitForSDLRenderer(ventana_, render_);
   ImGui_ImplSDLRenderer3_Init(render_);
   tema_.cargar(render_, base_ / "Tema", dpi);
+  tema_.elegirFondo(ajustes_.fondo);
   aplicarTema(tema_);
   aplicarVolumen();
 
@@ -435,6 +436,11 @@ void App::dibujar() {
       if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
       else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
+      else if (a.tipo == AccionBiblioteca::CambiarFondo) {
+        ajustes_.fondo = tema_.siguienteFondo();
+        guardarAjustes(datos_, ajustes_);
+        vistaBib_.avisar("Fondo: " + ajustes_.fondo, ImGui::GetTime());
+      }
       else if (a.tipo == AccionBiblioteca::Eliminar) {
         std::string t = bib_->buscar(a.id) ? bib_->buscar(a.id)->titulo : "";
         bib_->eliminar(a.id);

@@ -52,7 +52,7 @@ def etiqueta(w, h, estilo, c1, c2):
     return im
 
 
-def cartucho(ancho, cuerpo, estilo, c1, c2):
+def cartucho(ancho, cuerpo, estilo, c1, c2, hacer_etiqueta=None):
     """Cartucho apaisado con muesca arriba, etiqueta grande y estrías abajo."""
     s = 3
     w, h = int(ancho * s), int(ancho * 0.62 * s)
@@ -72,7 +72,7 @@ def cartucho(ancho, cuerpo, estilo, c1, c2):
     ImageDraw.Draw(marco).rounded_rectangle([lx0 - 4 * s, ly0 - 4 * s, lx1 + 4 * s, ly1 + 4 * s], radius=h * 0.05,
                                             fill=(250, 246, 255, 255))
     im = Image.alpha_composite(im, marco)
-    et = etiqueta(int(lx1 - lx0), int(ly1 - ly0), estilo, c1, c2)
+    et = (hacer_etiqueta or etiqueta)(int(lx1 - lx0), int(ly1 - ly0), estilo, c1, c2)
     m = Image.new("L", et.size, 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, et.width - 1, et.height - 1], radius=h * 0.035, fill=255)
     im.paste(et, (int(lx0), int(ly0)), m)
@@ -140,4 +140,5 @@ def main(salida):
     im.convert("RGB").save(salida, optimize=True)
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])

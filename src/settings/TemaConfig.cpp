@@ -4,6 +4,7 @@
 #include <fstream>
 #include <string>
 
+#include "core/Texto.h"
 #include "json.hpp"
 
 namespace {
@@ -37,4 +38,33 @@ ConfigTema leerConfigTema(const std::filesystem::path& archivoJson) {
     return ConfigTema{};
   }
   return c;
+}
+
+std::vector<std::filesystem::path> listarFondos(const std::filesystem::path& carpeta) {
+  namespace fs = std::filesystem;
+  std::vector<fs::path> out;
+  std::error_code ec;
+  for (const auto& e : fs::directory_iterator(carpeta / "Fondos", ec)) {
+    std::string ext = e.path().extension().u8string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    if (e.is_regular_file(ec) && ext == ".png") out.push_back(e.path());
+  }
+  std::sort(out.begin(), out.end(), [](const fs::path& a, const fs::path& b) {
+    return normalizarTexto(a.filename().u8string()) < normalizarTexto(b.filename().u8string());
+  });
+  if (out.empty() && fs::exists(carpeta / "fondo.png", ec)) out.push_back(carpeta / "fondo.png");
+  return out;
+}
+
+size_t indiceFondo(const std::vector<std::filesystem::path>& f, const std::string& nombre) {
+  for (size_t i = 0; i < f.size(); ++i)
+    if (f[i].stem().u8string() == nombre) return i;
+  return 0;
+}
+
+size_t indiceSiguienteFondo(const std::vector<std::filesystem::path>& f, const std::string& nombre) {
+  if (f.empty()) return 0;
+  for (size_t i = 0; i < f.size(); ++i)
+    if (f[i].stem().u8string() == nombre) return (i + 1) % f.size();
+  return 0;
 }
