@@ -1,0 +1,50 @@
+#include "doctest.h"
+#include "util.h"
+#include "settings/Ajustes.h"
+#include "input/Controles.h"
+#include "emu/Emulador.h"
+#include <SDL3/SDL.h>
+
+TEST_CASE("ajustes: predeterminados tienen los 10 botones") {
+  auto a = ajustesPredeterminados();
+  CHECK(a.teclas.size() == 10);
+  CHECK(a.botonesControl.size() == 10);
+  CHECK(a.teclas["A"] == SDL_SCANCODE_X);
+  CHECK(a.teclas["Start"] == SDL_SCANCODE_RETURN);
+  CHECK(a.botonesControl["A"] == SDL_GAMEPAD_BUTTON_SOUTH);
+  CHECK(a.volumen == 80);
+}
+
+TEST_CASE("ajustes: ida y vuelta") {
+  CarpetaTemporal t;
+  auto a = ajustesPredeterminados();
+  a.volumen = 35;
+  a.teclas["A"] = SDL_SCANCODE_K;
+  a.pantallaCompleta = true;
+  guardarAjustes(t.ruta, a);
+  auto b = cargarAjustes(t.ruta);
+  CHECK(b.volumen == 35);
+  CHECK(b.teclas["A"] == SDL_SCANCODE_K);
+  CHECK(b.teclas["B"] == SDL_SCANCODE_Z);
+  CHECK(b.pantallaCompleta);
+}
+
+TEST_CASE("ajustes: archivo dañado da predeterminados") {
+  CarpetaTemporal t;
+  { std::ofstream f(t.ruta / "ajustes.json"); f << "no es json"; }
+  auto b = cargarAjustes(t.ruta);
+  CHECK(b.volumen == 80);
+  CHECK(b.teclas.size() == 10);
+}
+
+TEST_CASE("controles: teclado falso") {
+  auto a = ajustesPredeterminados();
+  bool teclado[SDL_SCANCODE_COUNT] = {};
+  teclado[SDL_SCANCODE_X] = true;
+  teclado[SDL_SCANCODE_RIGHT] = true;
+  CHECK(botonesDesde(a, teclado, {}) == (Boton::A | Boton::Derecha));
+}
+
+TEST_CASE("controles: nombre de tecla") {
+  CHECK(std::string(nombreTecla(SDL_SCANCODE_X)) == "X");
+}
