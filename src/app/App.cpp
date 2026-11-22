@@ -145,7 +145,13 @@ bool App::iniciar() {
   float dpi = 1.0f;
   if (SDL_DisplayID d = SDL_GetPrimaryDisplay()) dpi = SDL_GetDisplayContentScale(d);
   if (dpi <= 0) dpi = 1.0f;
-  ventana_ = SDL_CreateWindow("Emulador", (int)(1100 * dpi), (int)(720 * dpi), SDL_WINDOW_RESIZABLE);
+  int ancho = (int)(1100 * dpi), alto = (int)(720 * dpi);
+  SDL_Rect util;
+  if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &util)) {  // pantallas chicas
+    ancho = std::min(ancho, util.w - 40);
+    alto = std::min(alto, util.h - 60);
+  }
+  ventana_ = SDL_CreateWindow("Emulador", ancho, alto, SDL_WINDOW_RESIZABLE);
   if (!ventana_) return false;
   SDL_SetWindowMinimumSize(ventana_, 640, 480);
   render_ = SDL_CreateRenderer(ventana_, nullptr);

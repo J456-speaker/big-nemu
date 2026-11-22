@@ -25,7 +25,8 @@ CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
 
 CONTROL (Xbox o genérico)
   Se detecta solo al conectarlo. Cruceta o stick izquierdo para moverte,
-  botón A para elegir y B para volver. El botón central (Guía / Xbox) abre la pausa.
+  botón A para elegir y B para volver. Select + Start a la vez (o el botón
+  central Guía / Xbox) abre la pausa.
   En la biblioteca también te mueves con la cruceta, A abre el juego e Y lo quita.
 
 TUS DATOS
