@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <memory>
@@ -132,6 +133,18 @@ bool App::iniciar() {
   const char* b = SDL_GetBasePath();
   base_ = b ? fs::u8path(b) : fs::current_path();
   datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;
+  {
+    // Abierto desde dentro del .zip: Windows lo copia a una carpeta temporal y se perdería todo.
+    std::string b8 = base_.u8string();
+    std::transform(b8.begin(), b8.end(), b8.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    if (op_.captura.empty() && b8.find("\\appdata\\local\\temp\\") != std::string::npos) {
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Emulador",
+                               "Parece que abriste el programa desde dentro del .zip.\n\n"
+                               "Así no se guardan tus juegos ni tus partidas. Haz clic derecho en el .zip, "
+                               "elige \"Extraer todo\" y abre Emulador.exe desde la carpeta extraída.",
+                               nullptr);
+    }
+  }
   bib_ = std::make_unique<Biblioteca>(datos_);
   ajustes_ = cargarAjustes(datos_);
   if (!bib_->sePuedeEscribir() && op_.captura.empty()) {
