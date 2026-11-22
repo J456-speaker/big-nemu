@@ -20,6 +20,7 @@ else()
 endif()
 
 add_library(terceros STATIC ${TP}/miniz/miniz.c)
+target_compile_definitions(terceros PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES)
 target_include_directories(terceros PUBLIC ${TP}/miniz ${TP} ${TP}/stb)
 
 file(GLOB_RECURSE NUCLEO_SRC CONFIGURE_DEPENDS src/core/*.cpp src/library/*.cpp src/emu/*.cpp src/settings/*.cpp src/input/*.cpp)
