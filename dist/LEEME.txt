@@ -1,0 +1,40 @@
+EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
+=======================================================
+Versión 1.0 · Funciona con mGBA
+
+CÓMO EMPEZAR
+1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).
+   No lo abras desde dentro del .zip: así sí se guardan tus partidas.
+2. Abre Emulador.exe.
+   Si Windows muestra "Windows protegió su PC", toca "Más información" y luego
+   "Ejecutar de todas formas". Pasa porque el programa no está firmado.
+3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
+4. Doble clic en un juego para jugar.
+
+CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
+  Flechas ........ Cruceta
+  X .............. A
+  Z .............. B
+  A .............. L
+  S .............. R
+  Enter .......... Start
+  Retroceso ...... Select
+  Esc ............ Pausa (guardar/cargar estado, reiniciar, volver a la biblioteca)
+  Barra espaciadora (mantener) ... Avance rápido
+  F11 ............ Pantalla completa
+
+CONTROL (Xbox o genérico)
+  Se detecta solo al conectarlo. Cruceta o stick izquierdo para moverte,
+  botón A para elegir y B para volver. El botón central (Guía / Xbox) abre la pausa.
+  En la biblioteca también te mueves con la cruceta, A abre el juego e Y lo quita.
+
+TUS DATOS
+  Todo queda en la carpeta "Datos", junto al programa:
+    Datos\Juegos     copia de tus juegos
+    Datos\Partidas   partidas guardadas dentro del juego (.sav), se guardan solas
+    Datos\Estados    los 4 espacios de "Guardar estado" de cada juego
+  Para respaldar, copia la carpeta Datos completa. Para pasar todo a otra
+  computadora, copia la carpeta del programa entera.
+
+ARTE
+  La carpeta "Tema" cambia cómo se ve el programa. Lee Tema\LEEME-ARTE.txt.
