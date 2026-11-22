@@ -21,9 +21,9 @@ endif()
 
 add_library(terceros STATIC ${TP}/miniz/miniz.c)
 target_compile_definitions(terceros PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES)
-target_include_directories(terceros PUBLIC ${TP}/miniz ${TP} ${TP}/stb)
+target_include_directories(terceros PUBLIC ${TP}/miniz ${TP} ${TP}/stb ${TP}/dr_libs)
 
-file(GLOB_RECURSE NUCLEO_SRC CONFIGURE_DEPENDS src/core/*.cpp src/library/*.cpp src/emu/*.cpp src/settings/*.cpp src/input/*.cpp)
+file(GLOB_RECURSE NUCLEO_SRC CONFIGURE_DEPENDS src/core/*.cpp src/library/*.cpp src/emu/*.cpp src/settings/*.cpp src/input/*.cpp src/audio/*.cpp)
 add_library(emucore STATIC ${NUCLEO_SRC} src/version.h)
 set_target_properties(emucore PROPERTIES LINKER_LANGUAGE CXX)
 target_include_directories(emucore PUBLIC src)

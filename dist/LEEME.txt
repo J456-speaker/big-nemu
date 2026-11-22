@@ -1,6 +1,6 @@
 EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
 =======================================================
-Versión 1.3 · Funciona con mGBA
+Versión 1.4 · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).
@@ -29,11 +29,17 @@ CONTROL (Xbox o genérico)
   central Guía / Xbox) abre la pausa.
   En la biblioteca también te mueves con la cruceta, A abre el juego e Y lo quita.
 
+MÚSICA
+  El botón "Música" abre el reproductor: agrega tus canciones .mp3 (o arrástralas
+  a la ventana), elige cuál suena, pausa, pasa a la siguiente o cambia el volumen.
+  Suena mientras estás en la biblioteca y se pausa sola al jugar.
+
 TUS DATOS
   Todo queda en la carpeta "Datos", junto al programa:
     Datos\Juegos     copia de tus juegos
     Datos\Partidas   partidas guardadas dentro del juego (.sav), se guardan solas
     Datos\Estados    los 4 espacios de "Guardar estado" de cada juego
+    Datos\Musica     tus canciones .mp3
   Para respaldar, copia la carpeta Datos completa. Para pasar todo a otra
   computadora, copia la carpeta del programa entera.
 

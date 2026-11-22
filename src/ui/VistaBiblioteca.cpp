@@ -87,7 +87,50 @@ void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool sel
 
 }  // namespace
 
-AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca& e, Tema& tema) {
+namespace {
+void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, float dpi) {
+  ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.2f);
+  ImGui::TextUnformatted("Música");
+  ImGui::PopFont();
+  ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+  if (m.canciones.empty()) {
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 320 * dpi);
+    ImGui::TextUnformatted("Agrega tus canciones .mp3 para escucharlas mientras eliges juego. "
+                           "También puedes arrastrarlas a la ventana.");
+    ImGui::PopTextWrapPos();
+  } else {
+    ImGui::Text("%s %s", m.sonando ? "Sonando:" : "En pausa:", m.actual.c_str());
+  }
+  ImGui::PopStyleColor();
+  ImGui::Spacing();
+  float ancho = 320 * dpi;
+  if (!m.canciones.empty()) {
+    float b = (ancho - ImGui::GetStyle().ItemSpacing.x) / 2;
+    ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+    if (ImGui::Button(m.sonando ? "Pausar" : "Reproducir", ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaPausar;
+    ImGui::PopStyleColor();
+    ImGui::SameLine();
+    if (ImGui::Button("Siguiente", ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
+    ImGui::SetNextItemWidth(ancho);
+    if (ImGui::SliderInt("##volmus", &m.volumen, 0, 100, "Volumen %d%%")) accion.tipo = AccionBiblioteca::MusicaVolumen;
+    ImGui::Spacing();
+    ImGui::BeginChild("##canciones", ImVec2(ancho, std::min(260 * dpi, m.canciones.size() * ImGui::GetTextLineHeightWithSpacing() + 8 * dpi)));
+    for (const auto& s : m.canciones) {
+      ImGui::PushID(s.c_str());
+      float quitar = ImGui::CalcTextSize("Quitar").x + ImGui::GetStyle().FramePadding.x * 2;
+      if (ImGui::Selectable(s.c_str(), s == m.actual, 0, ImVec2(ancho - quitar - 16 * dpi, 0)))
+        accion = {AccionBiblioteca::MusicaElegir, s};
+      ImGui::SameLine(ancho - quitar - 8 * dpi);
+      if (ImGui::SmallButton("Quitar")) accion = {AccionBiblioteca::MusicaQuitar, s};
+      ImGui::PopID();
+    }
+    ImGui::EndChild();
+  }
+  if (ImGui::Button("Agregar canciones (.mp3)", ImVec2(ancho, 0))) accion.tipo = AccionBiblioteca::AgregarMusica;
+}
+}  // namespace
+
+AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica) {
   AccionBiblioteca accion;
   const ColoresTema& c = tema.config().colores;
   float dpi = tema.escalaDpi();
@@ -131,15 +174,18 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   }
   float finLogo = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
 
-  float anchoBotones = 150 * dpi;
-  float anchoFondo = 110 * dpi;
+  float anchoBotones = 150 * dpi;  // "Agregar juegos"
+  float anchoAjustes = 104 * dpi;
+  float anchoFondo = 96 * dpi;
+  float anchoMusica = 96 * dpi;
   bool hayFondos = tema.cantidadFondos() > 1;
   float anchoBuscar = 240 * dpi;
-  float anchoOrden = 150 * dpi;
+  float anchoOrden = 130 * dpi;
   float derecha = ImGui::GetWindowContentRegionMax().x;
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
-  float x = derecha - (anchoBuscar + anchoOrden + 2 * anchoBotones + 3 * ImGui::GetStyle().ItemSpacing.x +
-                       (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0));
+  float x = derecha - (anchoBuscar + anchoOrden + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
+                       (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
+                       ImGui::GetStyle().ItemSpacing.x);
   float minimo = finLogo + 24 * dpi;
   if (x < minimo) {  // ventana angosta: el buscador cede espacio
     anchoBuscar = std::max(120 * dpi, anchoBuscar - (minimo - x));
@@ -158,12 +204,18 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::Button("Agregar juegos", ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
   ImGui::PopStyleColor();
   ImGui::SameLine();
+  if (ImGui::Button("Música", ImVec2(anchoMusica, 0))) ImGui::OpenPopup("##musica");
+  if (ImGui::BeginPopup("##musica")) {
+    menuMusica(musica, accion, c, dpi);
+    ImGui::EndPopup();
+  }
+  ImGui::SameLine();
   if (hayFondos) {
     if (ImGui::Button("Fondo", ImVec2(anchoFondo, 0))) accion.tipo = AccionBiblioteca::CambiarFondo;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Cambiar el fondo (%s)", tema.nombreFondo().c_str());
     ImGui::SameLine();
   }
-  if (ImGui::Button("Ajustes", ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
+  if (ImGui::Button("Ajustes", ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
 
   // ---- Rejilla de juegos ----

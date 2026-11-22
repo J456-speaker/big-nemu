@@ -45,6 +45,9 @@ Ajustes cargarAjustes(const fs::path& datos) {
     a.pantallaCompleta = j.value("pantallaCompleta", a.pantallaCompleta);
     a.suavizado = j.value("suavizado", a.suavizado);
     a.fondo = j.value("fondo", a.fondo);
+    a.musicaActiva = j.value("musicaActiva", a.musicaActiva);
+    a.volumenMusica = std::clamp(j.value("volumenMusica", a.volumenMusica), 0, 100);
+    a.cancion = j.value("cancion", a.cancion);
     for (const auto& n : kNombresBotones) {
       if (j.contains("teclas") && j["teclas"].contains(n)) a.teclas[n] = j["teclas"][n].get<int>();
       if (j.contains("control") && j["control"].contains(n))
@@ -63,6 +66,9 @@ void guardarAjustes(const fs::path& datos, const Ajustes& a) {
   j["pantallaCompleta"] = a.pantallaCompleta;
   j["suavizado"] = a.suavizado;
   j["fondo"] = a.fondo;
+  j["musicaActiva"] = a.musicaActiva;
+  j["volumenMusica"] = a.volumenMusica;
+  j["cancion"] = a.cancion;
   j["teclas"] = a.teclas;
   j["control"] = a.botonesControl;
   std::error_code ec;

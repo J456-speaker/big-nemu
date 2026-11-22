@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arma dist/Emulador-v1.3.zip a partir de build-windows/
+# Arma dist/Emulador-v1.4.zip a partir de build-windows/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 S=build-paquete/Emulador
@@ -10,7 +10,7 @@ cp dist/LEEME.txt dist/LICENCIAS.txt "$S/"
 cp -r dist/Tema/. "$S/Tema/"
 # Textos con saltos de línea de Windows para el Bloc de notas
 for f in "$S"/*.txt "$S"/Tema/LEEME-ARTE.txt "$S"/Tema/tema.json; do sed -i 's/\r\{0,1\}$/\r/' "$f"; done
-rm -f dist/Emulador-v1.3.zip
-python3 scripts/zipear.py build-paquete Emulador dist/Emulador-v1.3.zip
+rm -f dist/Emulador-v1.4.zip
+python3 scripts/zipear.py build-paquete Emulador dist/Emulador-v1.4.zip
 python3 scripts/zipear.py build-paquete/Emulador Tema dist/Tema-NocheRetro.zip
-ls -la dist/Emulador-v1.3.zip
+ls -la dist/Emulador-v1.4.zip

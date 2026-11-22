@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "audio/Musica.h"
 #include "emu/Emulador.h"
 #include "emu/Ritmo.h"
 #include "imgui.h"
@@ -78,6 +79,11 @@ class App {
   void aplicarVolumen();
   void dibujarJuego();
   bool capturar();
+  void abrirDialogoMusica();
+  void agregarMusica(const std::vector<fs::path>& archivos);
+  void reproducir(const std::string& nombre);
+  void actualizarMusica();
+  void aplicarVolumenMusica();
 
   Opciones op_;
   SDL_Window* ventana_ = nullptr;
@@ -102,6 +108,13 @@ class App {
 
   std::mutex mutexPendientes_;
   std::vector<fs::path> pendientes_;  // archivos del diálogo (llega desde otro hilo)
+  std::vector<fs::path> pendientesMusica_;
+  // Música del menú
+  std::unique_ptr<ListaMusica> musica_;
+  std::unique_ptr<CancionMp3> cancion_;
+  std::string cancionActual_;
+  SDL_AudioStream* streamMusica_ = nullptr;
+  std::vector<float> bufMusica_ = std::vector<float>(2 * 4096);
   bool dialogoAbierto_ = false;        // protegido por mutexPendientes_ al cerrarse
   int cuadrosCaptura_ = 0;
 };
@@ -118,6 +131,7 @@ App::~App() {
   }
   for (auto* g : controles_) SDL_CloseGamepad(g);
   if (audio_) SDL_DestroyAudioStream(audio_);
+  if (streamMusica_) SDL_DestroyAudioStream(streamMusica_);
   if (render_) SDL_DestroyRenderer(render_);
   if (ventana_) SDL_DestroyWindow(ventana_);
   SDL_Quit();
@@ -182,12 +196,22 @@ bool App::iniciar() {
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
   ImGui_ImplSDL3_InitForSDLRenderer(ventana_, render_);
   ImGui_ImplSDLRenderer3_Init(render_);
+  musica_ = std::make_unique<ListaMusica>(datos_);
+  {
+    SDL_AudioSpec m{SDL_AUDIO_F32, 2, 44100};
+    streamMusica_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &m, nullptr, nullptr);
+  }
   tema_.cargar(render_, base_ / "Tema", dpi);
   tema_.elegirFondo(ajustes_.fondo);
   aplicarTema(tema_);
   aplicarVolumen();
 
   aplicarPantallaCompleta();
+  aplicarVolumenMusica();
+  if (!musica_->canciones().empty()) {
+    auto c = musica_->canciones();
+    reproducir(std::find(c.begin(), c.end(), ajustes_.cancion) != c.end() ? ajustes_.cancion : c[0]);
+  }
   if (!op_.agregar.empty()) agregarArchivos(op_.agregar);
   if (!op_.rom.empty()) {
     bib_->agregar(op_.rom);
@@ -293,6 +317,81 @@ void App::salirDelJuego() {
   vistaBib_.enfocarAlAbrir = true;
 }
 
+void App::aplicarVolumenMusica() {
+  if (streamMusica_) SDL_SetAudioStreamGain(streamMusica_, ajustes_.volumenMusica / 100.0f);
+}
+
+void App::reproducir(const std::string& nombre) {
+  cancion_.reset();
+  cancionActual_.clear();
+  if (streamMusica_) SDL_ClearAudioStream(streamMusica_);
+  if (nombre.empty()) return;
+  cancion_ = CancionMp3::abrir(musica_->ruta(nombre));
+  if (!cancion_) return;
+  cancionActual_ = nombre;
+  if (streamMusica_) {
+    SDL_AudioSpec spec{SDL_AUDIO_F32, cancion_->canales(), cancion_->frecuencia()};
+    SDL_SetAudioStreamFormat(streamMusica_, &spec, nullptr);
+  }
+  if (ajustes_.cancion != nombre) {
+    ajustes_.cancion = nombre;
+    guardarAjustes(datos_, ajustes_);
+  }
+}
+
+// La música suena en la biblioteca y en los ajustes; se pausa durante el juego.
+void App::actualizarMusica() {
+  if (!streamMusica_) return;
+  bool debeSonar = ajustes_.musicaActiva && cancion_ && (modo_ == Modo::Biblioteca || modo_ == Modo::Ajustes);
+  if (!debeSonar) {
+    SDL_PauseAudioStreamDevice(streamMusica_);
+    return;
+  }
+  SDL_ResumeAudioStreamDevice(streamMusica_);
+  int bytesPorSeg = cancion_->frecuencia() * cancion_->canales() * (int)sizeof(float);
+  for (int intentos = 0; intentos < 4 && SDL_GetAudioStreamQueued(streamMusica_) < bytesPorSeg / 3; ++intentos) {
+    size_t maxCuadros = bufMusica_.size() / (size_t)cancion_->canales();
+    size_t n = cancion_->leer(bufMusica_.data(), maxCuadros);
+    if (n == 0) {  // terminó: pasa a la siguiente (o repite si es la única)
+      reproducir(musica_->siguiente(cancionActual_));
+      if (!cancion_) return;
+      bytesPorSeg = cancion_->frecuencia() * cancion_->canales() * (int)sizeof(float);
+      continue;
+    }
+    SDL_PutAudioStreamData(streamMusica_, bufMusica_.data(), (int)(n * cancion_->canales() * sizeof(float)));
+  }
+}
+
+void App::agregarMusica(const std::vector<fs::path>& archivos) {
+  int ok = 0, malos = 0;
+  std::string unico;
+  for (const auto& a : archivos) {
+    auto r = musica_->agregar(a);
+    (r.ok ? ok : malos)++;
+    unico = r.mensaje;
+  }
+  std::string m = archivos.size() == 1 ? unico
+                                       : u8"Se agregaron " + std::to_string(ok) + (ok == 1 ? u8" canción" : " canciones") +
+                                             (malos ? ", " + std::to_string(malos) + " no eran .mp3" : "");
+  vistaBib_.avisar(m, ImGui::GetTime());
+  if (!cancion_ && ok > 0) reproducir(musica_->siguiente(""));
+}
+
+void App::abrirDialogoMusica() {
+  if (dialogoAbierto_) return;
+  dialogoAbierto_ = true;
+  static const SDL_DialogFileFilter filtros[] = {{u8"Canciones MP3", "mp3"}};
+  SDL_ShowOpenFileDialog(
+      [](void* yo, const char* const* lista, int) {
+        auto* app = static_cast<App*>(yo);
+        std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        app->dialogoAbierto_ = false;
+        if (!lista) return;
+        for (; *lista; ++lista) app->pendientesMusica_.push_back(fs::u8path(*lista));
+      },
+      this, ventana_, filtros, 1, nullptr, true);
+}
+
 // Select (Back) + Start a la vez abre o cierra la pausa. El botón Guía/Xbox
 // también, pero en Windows la Xbox Game Bar suele quedarse con él.
 bool App::esCombinacionPausa(SDL_JoystickID id) {
@@ -365,11 +464,24 @@ void App::procesarEventos() {
         break;
     }
   }
+  std::vector<fs::path> canciones;
   {
     std::lock_guard<std::mutex> l(mutexPendientes_);
     soltados.insert(soltados.end(), pendientes_.begin(), pendientes_.end());
     pendientes_.clear();
+    canciones.swap(pendientesMusica_);
   }
+  for (auto it = soltados.begin(); it != soltados.end();) {  // los .mp3 soltados van a la música
+    std::string e = it->extension().u8string();
+    std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+    if (e == ".mp3") {
+      canciones.push_back(*it);
+      it = soltados.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  if (!canciones.empty()) agregarMusica(canciones);
   if (!soltados.empty()) {
     if (modo_ != Modo::Biblioteca) {
       vistaBib_.avisar("Vuelve a la biblioteca para agregar juegos.", ImGui::GetTime());
@@ -445,7 +557,39 @@ void App::dibujar() {
 
   switch (modo_) {
     case Modo::Biblioteca: {
-      AccionBiblioteca a = dibujarBiblioteca(*bib_, vistaBib_, tema_);
+      InfoMusica info;
+      info.canciones = musica_->canciones();
+      info.actual = cancionActual_;
+      info.sonando = ajustes_.musicaActiva && cancion_;
+      info.volumen = ajustes_.volumenMusica;
+      AccionBiblioteca a = dibujarBiblioteca(*bib_, vistaBib_, tema_, info);
+      switch (a.tipo) {
+        case AccionBiblioteca::AgregarMusica: abrirDialogoMusica(); break;
+        case AccionBiblioteca::MusicaPausar:
+          ajustes_.musicaActiva = !(ajustes_.musicaActiva && cancion_);
+          if (ajustes_.musicaActiva && !cancion_) reproducir(musica_->siguiente(cancionActual_));
+          guardarAjustes(datos_, ajustes_);
+          break;
+        case AccionBiblioteca::MusicaSiguiente: reproducir(musica_->siguiente(cancionActual_)); break;
+        case AccionBiblioteca::MusicaElegir:
+          ajustes_.musicaActiva = true;
+          reproducir(a.id);
+          break;
+        case AccionBiblioteca::MusicaQuitar: {
+          bool eraActual = a.id == cancionActual_;
+          std::string sig = musica_->siguiente(a.id);
+          if (eraActual) reproducir("");
+          musica_->quitar(a.id);
+          if (eraActual && sig != a.id) reproducir(sig);
+          break;
+        }
+        case AccionBiblioteca::MusicaVolumen:
+          ajustes_.volumenMusica = info.volumen;
+          aplicarVolumenMusica();
+          guardarAjustes(datos_, ajustes_);
+          break;
+        default: break;
+      }
       if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
       else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
@@ -522,6 +666,7 @@ int App::ejecutar() {
     antes = ahora;
     if (!op_.captura.empty()) dt = 1.0 / 60.0;  // capturas deterministas
     avanzarJuego(dt);
+    actualizarMusica();
     dibujar();
     if (!op_.captura.empty() && ++cuadrosCaptura_ >= 40) {
       bool ok = capturar();

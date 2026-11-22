@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <string>
+#include <vector>
 
 #include "library/Biblioteca.h"
 #include "settings/Ajustes.h"
@@ -8,7 +9,10 @@
 
 // ---- Biblioteca ----
 struct AccionBiblioteca {
-  enum Tipo { Nada, Jugar, Agregar, Eliminar, AbrirAjustes, CambiarFondo } tipo = Nada;
+  enum Tipo {
+    Nada, Jugar, Agregar, Eliminar, AbrirAjustes, CambiarFondo,
+    AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
+  } tipo = Nada;
   std::string id;
 };
 
@@ -25,7 +29,15 @@ struct EstadoVistaBiblioteca {
   void avisar(const std::string& m, double ahora) { mensaje = m; mensajeHasta = ahora + 4.0; }
 };
 
-AccionBiblioteca dibujarBiblioteca(const Biblioteca& b, EstadoVistaBiblioteca& e, Tema& tema);
+// Lo que la biblioteca muestra del reproductor de música.
+struct InfoMusica {
+  std::vector<std::string> canciones;
+  std::string actual;
+  bool sonando = false;
+  int volumen = 60;  // el menú puede cambiarlo (acción MusicaVolumen)
+};
+
+AccionBiblioteca dibujarBiblioteca(const Biblioteca& b, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica);
 
 // ---- Pausa ----
 enum class AccionPausa { Nada, Continuar, Guardar, Cargar, Reiniciar, Salir };

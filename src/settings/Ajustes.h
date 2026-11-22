@@ -12,7 +12,10 @@ struct Ajustes {
   int escala = 0;              // 0 = ajustar a la ventana, 2..6 = entero
   bool pantallaCompleta = false;
   bool suavizado = false;
-  std::string fondo;           // nombre del fondo elegido (sin extensión)
+  std::string fondo;
+  bool musicaActiva = true;
+  int volumenMusica = 60;      // 0..100
+  std::string cancion;         // última canción (sin extensión)           // nombre del fondo elegido (sin extensión)
   std::map<std::string, int> teclas;          // botón -> SDL_Scancode
   std::map<std::string, int> botonesControl;  // botón -> SDL_GamepadButton
 };

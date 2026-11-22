@@ -57,3 +57,18 @@ TEST_CASE("ajustes: recuerda el fondo elegido") {
   guardarAjustes(t.ruta, a);
   CHECK(cargarAjustes(t.ruta).fondo == u8"Controles Arcoíris");
 }
+
+TEST_CASE("ajustes: música") {
+  CarpetaTemporal t;
+  auto a = ajustesPredeterminados();
+  CHECK(a.musicaActiva);
+  CHECK(a.volumenMusica == 60);
+  a.musicaActiva = false;
+  a.volumenMusica = 25;
+  a.cancion = u8"Canción ñ";
+  guardarAjustes(t.ruta, a);
+  auto b = cargarAjustes(t.ruta);
+  CHECK_FALSE(b.musicaActiva);
+  CHECK(b.volumenMusica == 25);
+  CHECK(b.cancion == u8"Canción ñ");
+}

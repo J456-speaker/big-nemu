@@ -10,6 +10,7 @@ Dear ImGui 1.92.9 (MIT) - https://github.com/ocornut/imgui
 miniz 3.0.2 (MIT) - https://github.com/richgel999/miniz
 nlohmann/json 3.11.3 (MIT) - https://github.com/nlohmann/json
 stb_image (MIT / dominio público) - https://github.com/nothings/stb
+dr_mp3 0.7.4 de David Reid (dominio público / MIT-0) - https://github.com/mackron/dr_libs
 Fuente Inter 4.1 de Rasmus Andersson (SIL Open Font License 1.1) - https://rsms.me/inter
   Se incluye en Tema/fuente.ttf; su licencia está en Tema/fuente-LICENCIA.txt.
 Arte del tema "Noche Retro": original, hecho para este programa.
