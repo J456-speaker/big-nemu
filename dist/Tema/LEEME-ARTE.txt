@@ -23,6 +23,11 @@ IMÁGENES (PNG; usa transparencia donde la necesites)
   Arriba va el ícono de la consola (el 60% superior) y abajo el nombre del juego,
   así que deja esa parte de abajo con un color liso o suave para que el texto se lea.
 
+EXTRA
+
+  fondo-atardecer.png        Fondo alternativo (sol y cuadrícula). Para usarlo, cámbiale el
+                             nombre a fondo.png (y guarda antes el otro con otro nombre).
+
 OPCIONALES
 
   fuente.ttf     Tipo de letra del menú.
