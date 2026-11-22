@@ -146,6 +146,10 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
                                    IM_COL32(14, 12, 20, 255), IM_COL32(14, 12, 20, 255));
   }
 
+  // Sombra arriba para que el logo y los botones se lean sobre fondos claros
+  fondo->AddRectFilledMultiColor(va, ImVec2(vb.x, va.y + 120 * dpi), IM_COL32(8, 6, 18, 170), IM_COL32(8, 6, 18, 170),
+                                 IM_COL32(8, 6, 18, 0), IM_COL32(8, 6, 18, 0));
+
   ImGui::SetNextWindowPos(vp->Pos);
   ImGui::SetNextWindowSize(vp->Size);
   if (e.enfocarAlAbrir) {
@@ -234,6 +238,12 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::TextUnformatted(l);
     }
     ImGui::PopStyleColor();
+    if (!e.filtro[0]) {
+      ImGui::Spacing();
+      float bw = 300 * dpi;
+      ImGui::SetCursorPosX(std::max(0.f, (area.x - bw) / 2));
+      if (ImGui::Button("Descargar juegos gratis", ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
+    }
   } else {
     float tw = kTarjetaAncho * dpi, th = kTarjetaAlto * dpi, gap = 18 * dpi;
     float disponible = ImGui::GetContentRegionAvail().x;
@@ -283,6 +293,18 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     if (!focoAhora.empty() && focoAhora != e.conFoco && ImGui::GetIO().NavVisible) tema.sonar("mover");
     e.conFoco = focoAhora;
   }
+  // ---- Botón fijo abajo a la derecha: juegos homebrew gratis ----
+  {
+    const char* t = "Juegos gratis";
+    ImVec2 ts = ImGui::CalcTextSize(t);
+    float bw = ts.x + ImGui::GetStyle().FramePadding.x * 2 + 8 * dpi;
+    ImGui::SetCursorScreenPos(ImVec2(vp->Pos.x + vp->Size.x - bw - 20 * dpi,
+                                     vp->Pos.y + vp->Size.y - ImGui::GetFrameHeight() - 20 * dpi));
+    if (ImGui::Button(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA.");
+  }
+
   // ---- Mensaje temporal ----
   double ahora = ImGui::GetTime();
   if (!e.mensaje.empty() && ahora < e.mensajeHasta) {

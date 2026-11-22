@@ -34,8 +34,12 @@ FONDOS (carpeta Fondos)
 OPCIONALES
 
   fuente.ttf     Tipo de letra del menú.
-  mover.wav      Sonido al moverte por la lista con el teclado o el control.
-  elegir.wav     Sonido al abrir un juego.
+  mover.wav      Al moverte por la lista con el teclado o el control.
+  elegir.wav     Al abrir un juego.
+  pausa.wav      Al abrir la pausa o los ajustes.
+  volver.wav     Al volver (continuar el juego, cerrar ajustes, regresar a la biblioteca).
+  agregado.wav   Al agregar juegos o canciones, y al guardar un estado.
+  error.wav      Cuando algo no se pudo hacer.
 
 COLORES (tema.json)
 

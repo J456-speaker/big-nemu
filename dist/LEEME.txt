@@ -1,6 +1,6 @@
 EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
 =======================================================
-Versión 1.4 · Funciona con mGBA
+Versión 2.0 · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).
@@ -9,6 +9,8 @@ CÓMO EMPEZAR
    Si Windows muestra "Windows protegió su PC", toca "Más información" y luego
    "Ejecutar de todas formas". Pasa porque el programa no está firmado.
 3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
+   ¿No tienes juegos? El botón "Juegos gratis" (abajo a la derecha) abre Homebrew Hub,
+   con cientos de juegos gratuitos y legales hechos por fans.
 4. Doble clic en un juego para jugar.
 
 CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)

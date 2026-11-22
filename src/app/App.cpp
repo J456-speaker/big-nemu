@@ -98,6 +98,8 @@ class App {
   Juego juego_;
   std::vector<SDL_Gamepad*> controles_;
   Modo modo_ = Modo::Biblioteca;
+  Modo modoAnterior_ = Modo::Biblioteca;
+  void sonidoDeTransicion();
   bool corriendo_ = true;
   double acumulado_ = 0;
   int espacio_ = 1;
@@ -254,6 +256,7 @@ void App::agregarArchivos(const std::vector<fs::path>& archivos) {
     if (malos) m += ", " + std::to_string(malos) + " no eran juegos";
   }
   vistaBib_.avisar(m, ImGui::GetCurrentContext() ? ImGui::GetTime() : 0);
+  tema_.sonar(ok > 0 ? "agregado" : "error");
 }
 
 void App::abrirDialogoAgregar() {
@@ -282,11 +285,13 @@ void App::jugar(const std::string& id) {
   auto rom = cargarRom(bib_->rutaRom(*j), err);
   if (!rom) {
     vistaBib_.avisar(err, ImGui::GetTime());
+    tema_.sonar("error");
     return;
   }
   emu_ = Emulador::abrir(*rom, bib_->rutaPartida(*j), kFrecuencia, err);
   if (!emu_) {
     vistaBib_.avisar(err, ImGui::GetTime());
+    tema_.sonar("error");
     return;
   }
   juego_ = *j;
@@ -374,6 +379,7 @@ void App::agregarMusica(const std::vector<fs::path>& archivos) {
                                        : u8"Se agregaron " + std::to_string(ok) + (ok == 1 ? u8" canción" : " canciones") +
                                              (malos ? ", " + std::to_string(malos) + " no eran .mp3" : "");
   vistaBib_.avisar(m, ImGui::GetTime());
+  tema_.sonar(ok > 0 ? "agregado" : "error");
   if (!cancion_ && ok > 0) reproducir(musica_->siguiente(""));
 }
 
@@ -593,7 +599,11 @@ void App::dibujar() {
       if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
       else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
-      else if (a.tipo == AccionBiblioteca::CambiarFondo) {
+      else if (a.tipo == AccionBiblioteca::JuegosGratis) {
+        SDL_OpenURL("https://hh.gbdev.io/");
+        vistaBib_.avisar("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí.",
+                         ImGui::GetTime());
+      } else if (a.tipo == AccionBiblioteca::CambiarFondo) {
         ajustes_.fondo = tema_.siguienteFondo();
         guardarAjustes(datos_, ajustes_);
         vistaBib_.avisar("Fondo: " + ajustes_.fondo, ImGui::GetTime());
@@ -609,9 +619,10 @@ void App::dibujar() {
       AccionPausa a = dibujarPausa(juego_.titulo, espacio_, ocupado_, tema_);
       if (a == AccionPausa::Continuar) modo_ = Modo::Jugando;
       else if (a == AccionPausa::Guardar) {
-        emu_->guardarEstado(bib_->rutaEstado(juego_, espacio_));
+        tema_.sonar(emu_->guardarEstado(bib_->rutaEstado(juego_, espacio_)) ? "agregado" : "error");
         actualizarEspacios();
         modo_ = Modo::Jugando;
+        modoAnterior_ = modo_;  // que el sonido de "guardado" no lo tape el de volver
       } else if (a == AccionPausa::Cargar) {
         if (emu_->cargarEstado(bib_->rutaEstado(juego_, espacio_))) modo_ = Modo::Jugando;
       } else if (a == AccionPausa::Reiniciar) {
@@ -645,6 +656,14 @@ void App::dibujar() {
   SDL_SetRenderScale(render_, 1, 1);
 }
 
+// Efectos de sonido al pasar de una pantalla a otra.
+void App::sonidoDeTransicion() {
+  if (modo_ == modoAnterior_) return;
+  if (modo_ == Modo::Pausa || modo_ == Modo::Ajustes) tema_.sonar("pausa");
+  else if (modo_ == Modo::Biblioteca || (modo_ == Modo::Jugando && modoAnterior_ == Modo::Pausa)) tema_.sonar("volver");
+  modoAnterior_ = modo_;
+}
+
 bool App::capturar() {
   SDL_Surface* s = SDL_RenderReadPixels(render_, nullptr);
   if (!s) return false;
@@ -668,6 +687,7 @@ int App::ejecutar() {
     avanzarJuego(dt);
     actualizarMusica();
     dibujar();
+    sonidoDeTransicion();
     if (!op_.captura.empty() && ++cuadrosCaptura_ >= 40) {
       bool ok = capturar();
       SDL_RenderPresent(render_);

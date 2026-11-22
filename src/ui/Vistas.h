@@ -11,7 +11,7 @@
 struct AccionBiblioteca {
   enum Tipo {
     Nada, Jugar, Agregar, Eliminar, AbrirAjustes, CambiarFondo,
-    AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
+    JuegosGratis, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
   } tipo = Nada;
   std::string id;
 };

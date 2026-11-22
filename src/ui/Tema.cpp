@@ -14,7 +14,7 @@ namespace {
 const char* kImagenes[] = {"logo",        "tarjeta",    "tarjeta-seleccionada",
                            "consola-gba", "consola-gbc", "consola-gb", "pausa",
                            "icono"};
-const char* kSonidos[] = {"mover", "elegir"};
+const char* kSonidos[] = {"mover", "elegir", "pausa", "volver", "agregado", "error"};
 
 bool leerBytes(const fs::path& p, std::vector<uint8_t>& out) {
   std::ifstream f(p, std::ios::binary);
