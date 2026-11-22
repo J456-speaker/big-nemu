@@ -14,6 +14,8 @@
 class Tema {
  public:
   ~Tema();
+  // Libera texturas y audio. Debe llamarse antes de destruir el renderer y de SDL_Quit.
+  void liberar();
   void cargar(SDL_Renderer* renderer, const std::filesystem::path& carpeta, float escalaDpi);
   SDL_Texture* imagen(const std::string& nombre) const;  // nullptr si falta
   const ConfigTema& config() const { return config_; }

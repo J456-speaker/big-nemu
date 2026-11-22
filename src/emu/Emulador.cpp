@@ -10,6 +10,7 @@
 #include <fcntl.h>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace fs = std::filesystem;
 
@@ -34,6 +35,7 @@ std::unique_ptr<Emulador> Emulador::abrir(const RomCargada& rom, const fs::path&
   e->core_ = mCoreFindVF(vf);
   if (!e->core_ || !e->core_->init(e->core_)) {
     vf->close(vf);
+    if (e->core_) free(e->core_);  // núcleo reservado por mCoreFindVF sin inicializar
     e->core_ = nullptr;
     error = kError;
     return nullptr;
@@ -49,10 +51,14 @@ std::unique_ptr<Emulador> Emulador::abrir(const RomCargada& rom, const fs::path&
   c->setAudioBufferSize(c, 2048);
 
   if (!c->loadROM(c, vf)) {
+    vf->close(vf);
     error = kError;
     return nullptr;  // el destructor libera el núcleo
   }
-  mCoreLoadSaveFile(c, rutaSav.u8string().c_str(), false);
+  if (!mCoreLoadSaveFile(c, rutaSav.u8string().c_str(), false)) {
+    error = "No se pudo crear el archivo de partida en la carpeta Datos.";
+    return nullptr;
+  }
   c->reset(c);
 
   unsigned w = 0, h = 0;

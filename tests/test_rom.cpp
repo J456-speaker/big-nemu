@@ -91,3 +91,30 @@ TEST_CASE("rom: nombres de consola") {
   CHECK(std::string(nombreConsola(Consola::GBC)) == "Game Boy Color");
   CHECK(std::string(nombreConsola(Consola::GB)) == "Game Boy");
 }
+
+TEST_CASE("rom: archivo enorme se rechaza sin leerlo") {
+  CarpetaTemporal t;
+  { std::ofstream f(t.ruta / "video.gba", std::ios::binary); f.seekp(100ll * 1024 * 1024); f.put('x'); }
+  std::string err;
+  CHECK_FALSE(cargarRom(t.ruta / "video.gba", err));
+  CHECK(err == "El archivo es demasiado grande para ser un juego.");
+}
+
+TEST_CASE("rom: zip con juego gigante se ignora") {
+  CarpetaTemporal t;
+  std::vector<uint8_t> grande(40u * 1024 * 1024, 0);
+  auto zip = (t.ruta / "bomba.zip").u8string();
+  REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zip.c_str(), "x.gba", grande.data(), grande.size(), nullptr, 0, MZ_BEST_SPEED));
+  std::string err;
+  CHECK_FALSE(cargarRom(fs::u8path(zip), err));
+  CHECK(err == "El .zip no contiene ningún juego de GBA, GB o GBC.");
+}
+
+TEST_CASE("rom: GBA exige instrucción de salto al inicio") {
+  CarpetaTemporal t;
+  std::vector<uint8_t> d(0x200, 0);
+  d[0xB2] = 0x96;  // pasa la primera prueba pero no es un ROM
+  escribirTodo(t.ruta / "falso.gba", d);
+  std::string err;
+  CHECK_FALSE(cargarRom(t.ruta / "falso.gba", err));
+}

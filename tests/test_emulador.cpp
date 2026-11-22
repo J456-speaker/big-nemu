@@ -86,3 +86,13 @@ TEST_CASE("emulador: la partida se escribe al cerrar, en ruta con acentos") {
   for (auto b : d) if (b != 0xFF && b != 0) { algoEscrito = true; break; }
   CHECK(algoEscrito);
 }
+
+TEST_CASE("emulador: avisa si no puede crear la partida") {
+  CarpetaTemporal t;
+  std::string err;
+  auto r = cargarRom(romPrueba("hello.gba"), err);
+  REQUIRE(r);
+  auto e = Emulador::abrir(*r, t.ruta / "no-existe" / "h.sav", 48000, err);
+  CHECK_FALSE(e);
+  CHECK(err == "No se pudo crear el archivo de partida en la carpeta Datos.");
+}

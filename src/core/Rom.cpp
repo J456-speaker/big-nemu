@@ -21,6 +21,10 @@ namespace {
 const char* kErrAbrir = "No se pudo abrir el archivo.";
 const char* kErrZip = "El .zip no contiene ningún juego de GBA, GB o GBC.";
 const char* kErrNoJuego = "Este archivo no parece ser un juego de GBA, GB o GBC.";
+const char* kErrGrande = "El archivo es demasiado grande para ser un juego.";
+// El juego más grande de GBA pesa 32 MB; un .zip con juego dentro no debería pasar de 64 MB.
+constexpr uintmax_t kMaxArchivo = 64ull * 1024 * 1024;
+constexpr uint64_t kMaxRom = 32ull * 1024 * 1024;
 
 std::string minusculas(std::string s) {
   std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -52,7 +56,7 @@ bool leerDeZip(const std::vector<uint8_t>& zipDatos, std::vector<uint8_t>& out) 
   for (mz_uint i = 0; i < n && !ok; ++i) {
     mz_zip_archive_file_stat st;
     if (!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory) continue;
-    if (!esExtensionDeJuego(st.m_filename)) continue;
+    if (!esExtensionDeJuego(st.m_filename) || st.m_uncomp_size > kMaxRom) continue;
     size_t tam = 0;
     void* p = mz_zip_reader_extract_to_heap(&zip, i, &tam, 0);
     if (p) {
@@ -82,6 +86,12 @@ std::string tituloDe(const std::vector<uint8_t>& d, size_t inicio, size_t largo)
 
 std::optional<RomCargada> cargarRom(const fs::path& archivo, std::string& error) {
   std::vector<uint8_t> datos;
+  std::error_code ec;
+  uintmax_t tam = fs::file_size(archivo, ec);
+  if (!ec && tam > kMaxArchivo) {
+    error = kErrGrande;
+    return std::nullopt;
+  }
   if (!leerArchivo(archivo, datos)) {
     error = kErrAbrir;
     return std::nullopt;
@@ -97,7 +107,8 @@ std::optional<RomCargada> cargarRom(const fs::path& archivo, std::string& error)
 
   RomCargada r;
   static const uint8_t kLogoGb[4] = {0xCE, 0xED, 0x66, 0x66};
-  if (datos.size() >= 0xC0 && datos[0xB2] == 0x96) {
+  // Igual que mGBA: byte fijo 0x96 en la cabecera e instrucción de salto ARM (0xEA) al inicio.
+  if (datos.size() >= 0xC0 && datos[0xB2] == 0x96 && datos[3] == 0xEA) {
     r.consola = Consola::GBA;
     r.extension = "gba";
     r.titulo = tituloDe(datos, 0xA0, 12);

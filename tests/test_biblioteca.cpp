@@ -99,3 +99,12 @@ TEST_CASE("biblioteca: json dañado se respalda y arranca vacía") {
   CHECK(fs::exists(t.ruta / fs::u8path(u8"biblioteca.json.dañado")));
   CHECK(b.agregar(romPrueba("hello.gba")).ok);
 }
+
+TEST_CASE("biblioteca: detecta carpeta de datos sin permiso de escritura") {
+  CarpetaTemporal t;
+  Biblioteca ok(t.ruta / "Datos");
+  CHECK(ok.sePuedeEscribir());
+  escribirTodo(t.ruta / "archivo", {1});
+  Biblioteca mala(t.ruta / "archivo" / "Datos");  // ruta debajo de un archivo: imposible escribir
+  CHECK_FALSE(mala.sePuedeEscribir());
+}

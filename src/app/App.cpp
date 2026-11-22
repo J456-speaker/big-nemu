@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "emu/Emulador.h"
+#include "emu/Ritmo.h"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
@@ -25,7 +26,6 @@ namespace {
 
 constexpr int kFrecuencia = 48000;
 constexpr int kBytesPorCuadroAudio = 4;  // estéreo S16
-constexpr double kMaxColaAudio = 0.15;   // segundos
 constexpr int kCuadrosAvanceRapido = 4;
 
 enum class Modo { Biblioteca, Jugando, Pausa, Ajustes };
@@ -65,6 +65,7 @@ class App {
  private:
   bool iniciar();
   void procesarEventos();
+  bool esCombinacionPausa(SDL_JoystickID id);
   void avanzarJuego(double dt);
   void dibujar();
   void agregarArchivos(const std::vector<fs::path>& archivos);
@@ -100,6 +101,7 @@ class App {
 
   std::mutex mutexPendientes_;
   std::vector<fs::path> pendientes_;  // archivos del diálogo (llega desde otro hilo)
+  bool dialogoAbierto_ = false;        // protegido por mutexPendientes_ al cerrarse
   int cuadrosCaptura_ = 0;
 };
 
@@ -107,6 +109,7 @@ App::~App() {
   emu_.reset();  // guarda la partida
   if (bib_) guardarAjustes(datos_, ajustes_);
   if (texJuego_) SDL_DestroyTexture(texJuego_);
+  tema_.liberar();
   if (ImGui::GetCurrentContext()) {
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
@@ -131,6 +134,13 @@ bool App::iniciar() {
   datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;
   bib_ = std::make_unique<Biblioteca>(datos_);
   ajustes_ = cargarAjustes(datos_);
+  if (!bib_->sePuedeEscribir() && op_.captura.empty()) {
+    SDL_ShowSimpleMessageBox(
+        SDL_MESSAGEBOX_WARNING, "Emulador",
+        "No se puede guardar en la carpeta del programa, así que tus partidas no se guardarían.\n\n"
+        "Mueve la carpeta del emulador a Documentos o al Escritorio y vuelve a abrirlo.",
+        nullptr);
+  }
 
   float dpi = 1.0f;
   if (SDL_DisplayID d = SDL_GetPrimaryDisplay()) dpi = SDL_GetDisplayContentScale(d);
@@ -203,12 +213,15 @@ void App::agregarArchivos(const std::vector<fs::path>& archivos) {
 }
 
 void App::abrirDialogoAgregar() {
+  if (dialogoAbierto_) return;
+  dialogoAbierto_ = true;
   static const SDL_DialogFileFilter filtros[] = {{"Juegos de GBA, GB y GBC", "gba;gb;gbc;zip"}};
   SDL_ShowOpenFileDialog(
       [](void* yo, const char* const* lista, int) {
-        if (!lista) return;
         auto* app = static_cast<App*>(yo);
         std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        app->dialogoAbierto_ = false;
+        if (!lista) return;
         for (; *lista; ++lista) app->pendientes_.push_back(fs::u8path(*lista));
       },
       this, ventana_, filtros, 1, nullptr, true);
@@ -238,7 +251,10 @@ void App::jugar(const std::string& id) {
   texJuego_ = SDL_CreateTexture(render_, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, emu_->ancho(),
                                 emu_->alto());
   SDL_SetTextureScaleMode(texJuego_, ajustes_.suavizado ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-  if (audio_) SDL_ClearAudioStream(audio_);
+  if (audio_) {
+    SDL_ClearAudioStream(audio_);
+    SDL_SetAudioStreamFrequencyRatio(audio_, 1.0f);
+  }
   acumulado_ = 0;
   espacio_ = 1;
   actualizarEspacios();
@@ -255,6 +271,13 @@ void App::salirDelJuego() {
   modo_ = Modo::Biblioteca;
   vistaBib_.seleccionado = juego_.id;
   vistaBib_.enfocarAlAbrir = true;
+}
+
+// Select (Back) + Start a la vez abre o cierra la pausa. El botón Guía/Xbox
+// también, pero en Windows la Xbox Game Bar suele quedarse con él.
+bool App::esCombinacionPausa(SDL_JoystickID id) {
+  SDL_Gamepad* g = SDL_GetGamepadFromID(id);
+  return g && SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_BACK) && SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_START);
 }
 
 void App::procesarEventos() {
@@ -287,7 +310,7 @@ void App::procesarEventos() {
       case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         if (capturando && !vistaAjustes_.esperandoControl.empty()) {
           vistaAjustes_.botonCapturado = ev.gbutton.button;
-        } else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) {
+        } else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE || esCombinacionPausa(ev.gbutton.which)) {
           if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
           else if (modo_ == Modo::Pausa) modo_ = Modo::Jugando;
         } else if (modo_ == Modo::Pausa && ev.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) {
@@ -364,11 +387,13 @@ void App::avanzarJuego(double dt) {
       ++hechos;
     }
     if (audio_) {
-      int cola = SDL_GetAudioStreamQueued(audio_);
-      int maximo = (int)(kMaxColaAudio * kFrecuencia * kBytesPorCuadroAudio);
-      if (cola > maximo) SDL_ClearAudioStream(audio_);
-      // Si el audio está por acabarse, adelanta un cuadro para evitar cortes.
-      else if (cola < (int)(0.02 * kFrecuencia * kBytesPorCuadroAudio) && hechos < 3) ejecutar(true);
+      double cola = SDL_GetAudioStreamQueued(audio_) / (double)(kFrecuencia * kBytesPorCuadroAudio);
+      if (cola > kColaEmergencia) {
+        SDL_ClearAudioStream(audio_);  // solo tras un atasco grande (p. ej. la ventana se movió)
+      } else {
+        SDL_SetAudioStreamFrequencyRatio(audio_, (float)razonFrecuencia(cola));
+        if (necesitaCuadroExtra(cola) && hechos < 3) ejecutar(true);
+      }
     }
   }
   SDL_UpdateTexture(texJuego_, nullptr, emu_->imagen(), emu_->ancho() * 4);

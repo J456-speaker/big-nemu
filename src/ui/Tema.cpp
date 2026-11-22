@@ -66,9 +66,13 @@ void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 
                ImVec2(1, 1), tinte);
 }
 
-Tema::~Tema() {
+Tema::~Tema() { liberar(); }
+
+void Tema::liberar() {
   for (auto& [n, t] : imagenes_) SDL_DestroyTexture(t);
+  imagenes_.clear();
   if (streamSonido_) SDL_DestroyAudioStream(streamSonido_);
+  streamSonido_ = nullptr;
 }
 
 void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaDpi) {

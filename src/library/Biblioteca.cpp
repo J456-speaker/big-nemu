@@ -105,6 +105,7 @@ void Biblioteca::guardar() const {
   {
     std::ofstream f(tmp, std::ios::trunc);
     f << j.dump(2);
+    f.close();
     if (!f) return;
   }
   std::error_code ec;
@@ -128,6 +129,7 @@ Biblioteca::ResultadoAgregar Biblioteca::agregar(const fs::path& archivo) {
   {
     std::ofstream f(datos_ / "Juegos" / g.archivo, std::ios::binary | std::ios::trunc);
     f.write(reinterpret_cast<const char*>(rom->datos.data()), (std::streamsize)rom->datos.size());
+    f.close();
     if (!f) return {false, "No se pudo copiar el juego a la carpeta Datos."};
   }
   juegos_.push_back(g);
@@ -186,4 +188,18 @@ fs::path Biblioteca::rutaRom(const Juego& g) const { return datos_ / "Juegos" / 
 fs::path Biblioteca::rutaPartida(const Juego& g) const { return datos_ / "Partidas" / (g.id + ".sav"); }
 fs::path Biblioteca::rutaEstado(const Juego& g, int espacio) const {
   return datos_ / "Estados" / (g.id + ".ss" + std::to_string(espacio));
+}
+
+bool Biblioteca::sePuedeEscribir() const {
+  fs::path prueba = datos_ / ".prueba-escritura";
+  {
+    std::ofstream f(prueba, std::ios::trunc);
+    if (!f) return false;
+    f << "ok";
+    f.close();
+    if (!f) return false;
+  }
+  std::error_code ec;
+  fs::remove(prueba, ec);
+  return true;
 }

@@ -30,6 +30,8 @@ class Biblioteca {
   std::filesystem::path rutaPartida(const Juego&) const;
   std::filesystem::path rutaEstado(const Juego&, int espacio) const;
   const std::filesystem::path& carpetaDatos() const { return datos_; }
+  // Prueba real de escritura en la carpeta de datos.
+  bool sePuedeEscribir() const;
 
  private:
   void cargar();
