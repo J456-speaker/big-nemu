@@ -1,4 +1,5 @@
 build-*/
+build-*.log
 third_party/
 dist/*.zip
 .superpowers/
