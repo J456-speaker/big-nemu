@@ -20,6 +20,8 @@ struct EstadoVistaBiblioteca {
   std::string confirmarEliminar;  // id del juego a confirmar
   std::string seleccionado;       // id elegido con el mouse
   std::string conFoco;            // id con foco del teclado/control (para el sonido)
+  bool enfocarAlAbrir = true;     // dar foco a la rejilla al mostrar la biblioteca
+  bool enfocarTarjeta = false;    // pendiente: poner el foco en la tarjeta elegida
   void avisar(const std::string& m, double ahora) { mensaje = m; mensajeHasta = ahora + 4.0; }
 };
 

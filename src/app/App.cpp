@@ -254,6 +254,7 @@ void App::salirDelJuego() {
   SDL_SetWindowTitle(ventana_, "Emulador");
   modo_ = Modo::Biblioteca;
   vistaBib_.seleccionado = juego_.id;
+  vistaBib_.enfocarAlAbrir = true;
 }
 
 void App::procesarEventos() {

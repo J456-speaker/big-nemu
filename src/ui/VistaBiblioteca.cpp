@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "imgui_internal.h"
 #include "ui/Vistas.h"
 
 namespace {
@@ -106,6 +105,11 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
 
   ImGui::SetNextWindowPos(vp->Pos);
   ImGui::SetNextWindowSize(vp->Size);
+  if (e.enfocarAlAbrir) {
+    ImGui::SetNextWindowFocus();
+    e.enfocarAlAbrir = false;
+    e.enfocarTarjeta = true;
+  }
   ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
   ImGui::Begin("##biblioteca", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
@@ -150,7 +154,6 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
 
   // ---- Rejilla de juegos ----
   auto juegos = bib.listar(e.filtro, e.orden);
-  ImGui::BeginChild("##rejilla", ImVec2(0, -(36 * dpi)), ImGuiChildFlags_NavFlattened);
   if (juegos.empty()) {
     const char* lineas[2] = {"Ningún juego coincide con la búsqueda.", ""};
     if (!e.filtro[0]) {
@@ -179,7 +182,12 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       else ImGui::SameLine(0, gap);
       ImGui::PushID(j.id.c_str());
       ImVec2 a = ImGui::GetCursorScreenPos();
-      bool pulsado = ImGui::InvisibleButton("##t", ImVec2(tw, th));
+      bool pulsado = ImGui::InvisibleButton("##t", ImVec2(tw, th), ImGuiButtonFlags_EnableNav);
+      // La tarjeta elegida (o la primera) recibe el foco al entrar con teclado o control.
+      if (e.enfocarTarjeta && (e.seleccionado.empty() ? i == 0 : e.seleccionado == j.id)) {
+        ImGui::SetKeyboardFocusHere(-1);
+        e.enfocarTarjeta = false;
+      }
       bool encima = ImGui::IsItemHovered();
       bool foco = ImGui::IsItemFocused() && ImGui::GetIO().NavVisible;
       if (ImGui::IsItemFocused()) focoAhora = j.id;
@@ -209,13 +217,15 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     if (!focoAhora.empty() && focoAhora != e.conFoco && ImGui::GetIO().NavVisible) tema.sonar("mover");
     e.conFoco = focoAhora;
   }
-  ImGui::EndChild();
-
   // ---- Mensaje temporal ----
   double ahora = ImGui::GetTime();
   if (!e.mensaje.empty() && ahora < e.mensajeHasta) {
-    ImGui::SetCursorPosX(ImGui::GetStyle().WindowPadding.x);
-    ImGui::TextUnformatted(e.mensaje.c_str());
+    ImVec2 ts = ImGui::CalcTextSize(e.mensaje.c_str());
+    ImVec2 p(vp->Pos.x + 20 * dpi, vp->Pos.y + vp->Size.y - ts.y - 34 * dpi);
+    ImDrawList* fg = ImGui::GetForegroundDrawList();
+    fg->AddRectFilled(ImVec2(p.x - 12 * dpi, p.y - 8 * dpi), ImVec2(p.x + ts.x + 12 * dpi, p.y + ts.y + 8 * dpi),
+                      colorIm(c.panel), 10 * dpi);
+    fg->AddText(p, colorIm(c.texto), e.mensaje.c_str());
   }
 
   // ---- Confirmar eliminación ----
