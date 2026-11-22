@@ -1,0 +1,39 @@
+#pragma once
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "core/Rom.h"
+
+struct Juego {
+  std::string id;        // crc32 en hex, 8 dígitos
+  std::string titulo;
+  Consola consola;
+  std::string archivo;   // relativo a Datos/Juegos/
+  int64_t agregado = 0;  // segundos Unix
+  int64_t ultimaVez = 0; // 0 = nunca
+};
+
+enum class Orden { Recientes, Nombre };
+
+class Biblioteca {
+ public:
+  explicit Biblioteca(std::filesystem::path datos);
+  struct ResultadoAgregar { bool ok; std::string mensaje; };
+  ResultadoAgregar agregar(const std::filesystem::path& archivo);
+  void eliminar(const std::string& id);
+  void marcarJugado(const std::string& id);
+  std::vector<Juego> listar(const std::string& filtro, Orden orden) const;
+  const Juego* buscar(const std::string& id) const;
+  std::filesystem::path rutaRom(const Juego&) const;
+  std::filesystem::path rutaPartida(const Juego&) const;
+  std::filesystem::path rutaEstado(const Juego&, int espacio) const;
+  const std::filesystem::path& carpetaDatos() const { return datos_; }
+
+ private:
+  void cargar();
+  void guardar() const;
+  std::filesystem::path datos_;
+  std::vector<Juego> juegos_;
+};
