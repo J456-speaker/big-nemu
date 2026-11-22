@@ -1,6 +1,6 @@
 EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
 =======================================================
-Versión 1.0 · Funciona con mGBA
+Versión 1.1 · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).

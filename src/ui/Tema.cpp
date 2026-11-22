@@ -1,5 +1,6 @@
 #include "ui/Tema.h"
 
+#include <algorithm>
 #include <fstream>
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -53,6 +54,21 @@ void dibujarCubriendo(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 
   float uw = rw / (tw * s), uh = rh / (th * s);
   ImVec2 uv0((1 - uw) / 2, (1 - uh) / 2), uv1(1 - uv0.x, 1 - uv0.y);
   dl->AddImage(refTextura(t), a, b, uv0, uv1, tinte);
+}
+
+void dibujarNueveCortes(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, float borde, float destino) {
+  float tw, th;
+  SDL_GetTextureSize(t, &tw, &th);
+  borde = std::min(borde, std::min(tw, th) / 2);
+  destino = std::min(destino, std::min(b.x - a.x, b.y - a.y) / 2);
+  float xs[4] = {a.x, a.x + destino, b.x - destino, b.x};
+  float ys[4] = {a.y, a.y + destino, b.y - destino, b.y};
+  float us[4] = {0, borde / tw, 1 - borde / tw, 1};
+  float vs[4] = {0, borde / th, 1 - borde / th, 1};
+  for (int j = 0; j < 3; ++j)
+    for (int i = 0; i < 3; ++i)
+      dl->AddImage(refTextura(t), ImVec2(xs[i], ys[j]), ImVec2(xs[i + 1], ys[j + 1]), ImVec2(us[i], vs[j]),
+                   ImVec2(us[i + 1], vs[j + 1]));
 }
 
 void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte) {

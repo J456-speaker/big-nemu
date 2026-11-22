@@ -14,7 +14,9 @@ IMÁGENES (PNG; usa transparencia donde la necesites)
   consola-gba.png            256 x 256     Ícono de Game Boy Advance dentro de la tarjeta.
   consola-gbc.png            256 x 256     Ícono de Game Boy Color.
   consola-gb.png             256 x 256     Ícono de Game Boy.
-  pausa.png                  800 x 900     Panel del menú de pausa.
+  pausa.png                  800 x 900     Panel del menú de pausa. Se dibuja en "nueve partes":
+                                           los 120 px de cada esquina se conservan y el centro se estira,
+                                           así que pon los adornos en las esquinas y los bordes.
   icono.png                  256 x 256     Ícono del programa (para la próxima versión del .exe).
 
   La tarjeta se dibuja a 180 x 200 en pantalla (el doble de resolución se ve nítido).

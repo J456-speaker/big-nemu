@@ -1,10 +1,10 @@
 {
-  "texto": "#F2F0F7",
-  "texto-secundario": "#9A96A8",
-  "acento": "#8B6CFF",
-  "boton": "#2C2838",
-  "boton-encima": "#3D3750",
-  "panel": "#1B1924F2",
+  "texto": "#F4F1FF",
+  "texto-secundario": "#A9A0CC",
+  "acento": "#FF4DA6",
+  "boton": "#2A2150",
+  "boton-encima": "#3C2F70",
+  "panel": "#1A1433F0",
   "pixelado": false,
   "tamaño-fuente": 18
 }

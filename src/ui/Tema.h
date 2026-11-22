@@ -45,5 +45,8 @@ ImVec4 colorVec(uint32_t rrggbbaa);
 ImTextureRef refTextura(SDL_Texture* t);
 // Dibuja la textura cubriendo el rectángulo (recorta lo que sobre, sin deformar).
 void dibujarCubriendo(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte = IM_COL32_WHITE);
+// Dibuja la textura en "nueve partes": las esquinas conservan su forma y el centro
+// se estira. borde = tamaño de la esquina en la imagen; destino = tamaño en pantalla.
+void dibujarNueveCortes(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, float borde, float destino);
 // Dibuja la textura dentro del rectángulo manteniendo proporción.
 void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte = IM_COL32_WHITE);

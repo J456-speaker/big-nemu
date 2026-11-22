@@ -1,17 +1,17 @@
 #include <winver.h>
 1 ICON "icono.ico"
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
     BLOCK "0C0A04B0"
     BEGIN
       VALUE "FileDescription", "Emulador de Game Boy, Game Boy Color y Game Boy Advance"
-      VALUE "FileVersion", "1.0"
+      VALUE "FileVersion", "1.1"
       VALUE "ProductName", "Emulador"
-      VALUE "ProductVersion", "1.0"
+      VALUE "ProductVersion", "1.1"
       VALUE "OriginalFilename", "Emulador.exe"
     END
   END

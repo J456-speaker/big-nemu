@@ -20,7 +20,8 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
   if (panel) {
     ImGui::PopStyleColor();
     ImVec2 a = ImGui::GetWindowPos(), s = ImGui::GetWindowSize();
-    dibujarCubriendo(ImGui::GetWindowDrawList(), panel, a, ImVec2(a.x + s.x, a.y + s.y));
+    dibujarNueveCortes(ImGui::GetWindowDrawList(), panel, a, ImVec2(a.x + s.x, a.y + s.y), 120.f, 60.f * dpi);
+    ImGui::Dummy(ImVec2(0, 26 * dpi));  // deja libre la franja decorativa de arriba
   }
 
   float ancho = tam.x - 2 * ImGui::GetStyle().WindowPadding.x;
