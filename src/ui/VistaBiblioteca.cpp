@@ -152,13 +152,18 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   auto juegos = bib.listar(e.filtro, e.orden);
   ImGui::BeginChild("##rejilla", ImVec2(0, -(36 * dpi)), ImGuiChildFlags_NavFlattened);
   if (juegos.empty()) {
-    const char* t = e.filtro[0] ? "Ningún juego coincide con la búsqueda."
-                                : "Todavía no tienes juegos.\nArrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».";
+    const char* lineas[2] = {"Ningún juego coincide con la búsqueda.", ""};
+    if (!e.filtro[0]) {
+      lineas[0] = "Todavía no tienes juegos.";
+      lineas[1] = "Arrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».";
+    }
     ImVec2 area = ImGui::GetContentRegionAvail();
-    ImVec2 ts = ImGui::CalcTextSize(t);
-    ImGui::SetCursorPos(ImVec2(std::max(0.f, (area.x - ts.x) / 2), std::max(0.f, area.y / 2 - ts.y)));
+    ImGui::SetCursorPosY(std::max(0.f, area.y / 2 - ImGui::GetTextLineHeightWithSpacing()));
     ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-    ImGui::TextUnformatted(t);
+    for (const char* l : lineas) {
+      ImGui::SetCursorPosX(std::max(0.f, (area.x - ImGui::CalcTextSize(l).x) / 2));
+      ImGui::TextUnformatted(l);
+    }
     ImGui::PopStyleColor();
   } else {
     float tw = kTarjetaAncho * dpi, th = kTarjetaAlto * dpi, gap = 18 * dpi;

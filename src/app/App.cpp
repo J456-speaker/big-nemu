@@ -1,0 +1,490 @@
+#include "app/App.h"
+
+#include <SDL3/SDL.h>
+
+#include <array>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "emu/Emulador.h"
+#include "imgui.h"
+#include "imgui_impl_sdl3.h"
+#include "imgui_impl_sdlrenderer3.h"
+#include "input/Controles.h"
+#include "library/Biblioteca.h"
+#include "settings/Ajustes.h"
+#include "ui/Tema.h"
+#include "ui/Vistas.h"
+
+namespace fs = std::filesystem;
+
+namespace {
+
+constexpr int kFrecuencia = 48000;
+constexpr int kBytesPorCuadroAudio = 4;  // estéreo S16
+constexpr double kMaxColaAudio = 0.15;   // segundos
+constexpr int kCuadrosAvanceRapido = 4;
+
+enum class Modo { Biblioteca, Jugando, Pausa, Ajustes };
+
+struct Opciones {
+  std::string captura;      // estado a capturar
+  fs::path salidaCaptura;
+  fs::path datos;
+  fs::path rom;
+  std::vector<fs::path> agregar;
+};
+
+Opciones leerOpciones(int argc, char** argv) {
+  Opciones o;
+  for (int i = 1; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--captura" && i + 2 < argc) {
+      o.captura = argv[++i];
+      o.salidaCaptura = fs::u8path(argv[++i]);
+    } else if (a == "--datos" && i + 1 < argc) {
+      o.datos = fs::u8path(argv[++i]);
+    } else if (a == "--rom" && i + 1 < argc) {
+      o.rom = fs::u8path(argv[++i]);
+    } else if (a == "--agregar" && i + 1 < argc) {
+      o.agregar.push_back(fs::u8path(argv[++i]));
+    }
+  }
+  return o;
+}
+
+class App {
+ public:
+  explicit App(Opciones o) : op_(std::move(o)) {}
+  ~App();
+  int ejecutar();
+
+ private:
+  bool iniciar();
+  void procesarEventos();
+  void avanzarJuego(double dt);
+  void dibujar();
+  void agregarArchivos(const std::vector<fs::path>& archivos);
+  void abrirDialogoAgregar();
+  void jugar(const std::string& id);
+  void salirDelJuego();
+  void actualizarEspacios();
+  void aplicarPantallaCompleta();
+  void aplicarVolumen();
+  void dibujarJuego();
+  bool capturar();
+
+  Opciones op_;
+  SDL_Window* ventana_ = nullptr;
+  SDL_Renderer* render_ = nullptr;
+  SDL_AudioStream* audio_ = nullptr;
+  SDL_Texture* texJuego_ = nullptr;
+  fs::path base_, datos_;
+  Tema tema_;
+  std::unique_ptr<Biblioteca> bib_;
+  Ajustes ajustes_;
+  std::unique_ptr<Emulador> emu_;
+  Juego juego_;
+  std::vector<SDL_Gamepad*> controles_;
+  Modo modo_ = Modo::Biblioteca;
+  bool corriendo_ = true;
+  double acumulado_ = 0;
+  int espacio_ = 1;
+  std::array<bool, 4> ocupado_{};
+  EstadoVistaBiblioteca vistaBib_;
+  EstadoVistaAjustes vistaAjustes_;
+  std::vector<int16_t> bufAudio_ = std::vector<int16_t>(2 * 4096);
+
+  std::mutex mutexPendientes_;
+  std::vector<fs::path> pendientes_;  // archivos del diálogo (llega desde otro hilo)
+  int cuadrosCaptura_ = 0;
+};
+
+App::~App() {
+  emu_.reset();  // guarda la partida
+  if (bib_) guardarAjustes(datos_, ajustes_);
+  if (texJuego_) SDL_DestroyTexture(texJuego_);
+  if (ImGui::GetCurrentContext()) {
+    ImGui_ImplSDLRenderer3_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui::DestroyContext();
+  }
+  for (auto* g : controles_) SDL_CloseGamepad(g);
+  if (audio_) SDL_DestroyAudioStream(audio_);
+  if (render_) SDL_DestroyRenderer(render_);
+  if (ventana_) SDL_DestroyWindow(ventana_);
+  SDL_Quit();
+}
+
+bool App::iniciar() {
+  SDL_SetAppMetadata("Emulador", "1.0", "cr.emulador.gba");
+  SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
+    SDL_Log("SDL_Init: %s", SDL_GetError());
+    return false;
+  }
+  const char* b = SDL_GetBasePath();
+  base_ = b ? fs::u8path(b) : fs::current_path();
+  datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;
+  bib_ = std::make_unique<Biblioteca>(datos_);
+  ajustes_ = cargarAjustes(datos_);
+
+  float dpi = 1.0f;
+  if (SDL_DisplayID d = SDL_GetPrimaryDisplay()) dpi = SDL_GetDisplayContentScale(d);
+  if (dpi <= 0) dpi = 1.0f;
+  ventana_ = SDL_CreateWindow("Emulador", (int)(1100 * dpi), (int)(720 * dpi), SDL_WINDOW_RESIZABLE);
+  if (!ventana_) return false;
+  SDL_SetWindowMinimumSize(ventana_, 640, 480);
+  render_ = SDL_CreateRenderer(ventana_, nullptr);
+  if (!render_) return false;
+  SDL_SetRenderVSync(render_, 1);
+
+  SDL_AudioSpec spec{SDL_AUDIO_S16, 2, kFrecuencia};
+  audio_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
+  if (audio_) SDL_ResumeAudioStreamDevice(audio_);
+
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.IniFilename = nullptr;
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+  ImGui_ImplSDL3_InitForSDLRenderer(ventana_, render_);
+  ImGui_ImplSDLRenderer3_Init(render_);
+  tema_.cargar(render_, base_ / "Tema", dpi);
+  aplicarTema(tema_);
+  aplicarVolumen();
+
+  aplicarPantallaCompleta();
+  if (!op_.agregar.empty()) agregarArchivos(op_.agregar);
+  if (!op_.rom.empty()) {
+    bib_->agregar(op_.rom);
+    std::string err;
+    if (auto r = cargarRom(op_.rom, err)) {
+      char id[9];
+      std::snprintf(id, sizeof id, "%08x", r->crc32);
+      jugar(id);
+    }
+  }
+  if (op_.captura == "pausa" && emu_) modo_ = Modo::Pausa;
+  if (op_.captura == "ajustes") modo_ = Modo::Ajustes;
+  return true;
+}
+
+void App::aplicarPantallaCompleta() { SDL_SetWindowFullscreen(ventana_, ajustes_.pantallaCompleta); }
+
+void App::aplicarVolumen() {
+  float g = ajustes_.volumen / 100.0f;
+  if (audio_) SDL_SetAudioStreamGain(audio_, g);
+  tema_.volumenSonidos(g);
+}
+
+void App::agregarArchivos(const std::vector<fs::path>& archivos) {
+  int ok = 0, ya = 0, malos = 0;
+  std::string unico;
+  for (const auto& a : archivos) {
+    auto r = bib_->agregar(a);
+    if (r.ok) ++ok;
+    else if (r.mensaje == "Ese juego ya está en tu biblioteca.") ++ya;
+    else ++malos;
+    unico = r.mensaje;
+  }
+  std::string m;
+  if (archivos.size() == 1) {
+    m = unico;
+  } else {
+    m = "Se agregaron " + std::to_string(ok) + (ok == 1 ? " juego" : " juegos");
+    if (ya) m += ", " + std::to_string(ya) + " ya estaban";
+    if (malos) m += ", " + std::to_string(malos) + " no eran juegos";
+  }
+  vistaBib_.avisar(m, ImGui::GetCurrentContext() ? ImGui::GetTime() : 0);
+}
+
+void App::abrirDialogoAgregar() {
+  static const SDL_DialogFileFilter filtros[] = {{"Juegos de GBA, GB y GBC", "gba;gb;gbc;zip"}};
+  SDL_ShowOpenFileDialog(
+      [](void* yo, const char* const* lista, int) {
+        if (!lista) return;
+        auto* app = static_cast<App*>(yo);
+        std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        for (; *lista; ++lista) app->pendientes_.push_back(fs::u8path(*lista));
+      },
+      this, ventana_, filtros, 1, nullptr, true);
+}
+
+void App::actualizarEspacios() {
+  for (int i = 0; i < 4; ++i) ocupado_[i] = fs::exists(bib_->rutaEstado(juego_, i + 1));
+}
+
+void App::jugar(const std::string& id) {
+  const Juego* j = bib_->buscar(id);
+  if (!j) return;
+  std::string err;
+  auto rom = cargarRom(bib_->rutaRom(*j), err);
+  if (!rom) {
+    vistaBib_.avisar(err, ImGui::GetTime());
+    return;
+  }
+  emu_ = Emulador::abrir(*rom, bib_->rutaPartida(*j), kFrecuencia, err);
+  if (!emu_) {
+    vistaBib_.avisar(err, ImGui::GetTime());
+    return;
+  }
+  juego_ = *j;
+  bib_->marcarJugado(id);
+  if (texJuego_) SDL_DestroyTexture(texJuego_);
+  texJuego_ = SDL_CreateTexture(render_, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, emu_->ancho(),
+                                emu_->alto());
+  SDL_SetTextureScaleMode(texJuego_, ajustes_.suavizado ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+  if (audio_) SDL_ClearAudioStream(audio_);
+  acumulado_ = 0;
+  espacio_ = 1;
+  actualizarEspacios();
+  SDL_SetWindowTitle(ventana_, (juego_.titulo + " - Emulador").c_str());
+  modo_ = Modo::Jugando;
+}
+
+void App::salirDelJuego() {
+  emu_.reset();
+  if (texJuego_) SDL_DestroyTexture(texJuego_);
+  texJuego_ = nullptr;
+  if (audio_) SDL_ClearAudioStream(audio_);
+  SDL_SetWindowTitle(ventana_, "Emulador");
+  modo_ = Modo::Biblioteca;
+  vistaBib_.seleccionado = juego_.id;
+}
+
+void App::procesarEventos() {
+  SDL_Event ev;
+  std::vector<fs::path> soltados;
+  while (SDL_PollEvent(&ev)) {
+    bool capturando = modo_ == Modo::Ajustes &&
+                      (!vistaAjustes_.esperandoTecla.empty() || !vistaAjustes_.esperandoControl.empty());
+    if (!capturando) ImGui_ImplSDL3_ProcessEvent(&ev);
+    switch (ev.type) {
+      case SDL_EVENT_QUIT:
+        corriendo_ = false;
+        break;
+      case SDL_EVENT_DROP_FILE:
+        if (ev.drop.data) soltados.push_back(fs::u8path(ev.drop.data));
+        break;
+      case SDL_EVENT_GAMEPAD_ADDED:
+        if (SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which)) controles_.push_back(g);
+        break;
+      case SDL_EVENT_GAMEPAD_REMOVED:
+        for (auto it = controles_.begin(); it != controles_.end(); ++it) {
+          if (SDL_GetGamepadID(*it) == ev.gdevice.which) {
+            SDL_CloseGamepad(*it);
+            controles_.erase(it);
+            if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
+            break;
+          }
+        }
+        break;
+      case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        if (capturando && !vistaAjustes_.esperandoControl.empty()) {
+          vistaAjustes_.botonCapturado = ev.gbutton.button;
+        } else if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) {
+          if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
+          else if (modo_ == Modo::Pausa) modo_ = Modo::Jugando;
+        } else if (modo_ == Modo::Pausa && ev.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) {
+          modo_ = Modo::Jugando;
+        }
+        break;
+      case SDL_EVENT_KEY_DOWN:
+        if (ev.key.repeat) break;
+        if (capturando) {
+          if (ev.key.scancode == SDL_SCANCODE_ESCAPE) {
+            vistaAjustes_.esperandoTecla.clear();
+            vistaAjustes_.esperandoControl.clear();
+          } else if (!vistaAjustes_.esperandoTecla.empty()) {
+            vistaAjustes_.teclaCapturada = ev.key.scancode;
+          }
+          break;
+        }
+        if (ev.key.scancode == SDL_SCANCODE_F11) {
+          ajustes_.pantallaCompleta = !ajustes_.pantallaCompleta;
+          aplicarPantallaCompleta();
+          guardarAjustes(datos_, ajustes_);
+        } else if (ev.key.scancode == SDL_SCANCODE_ESCAPE) {
+          if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
+          else if (modo_ == Modo::Pausa) modo_ = Modo::Jugando;
+          else if (modo_ == Modo::Ajustes) {
+            modo_ = Modo::Biblioteca;
+            guardarAjustes(datos_, ajustes_);
+          }
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  {
+    std::lock_guard<std::mutex> l(mutexPendientes_);
+    soltados.insert(soltados.end(), pendientes_.begin(), pendientes_.end());
+    pendientes_.clear();
+  }
+  if (!soltados.empty()) {
+    if (modo_ != Modo::Biblioteca) {
+      vistaBib_.avisar("Vuelve a la biblioteca para agregar juegos.", ImGui::GetTime());
+    } else {
+      agregarArchivos(soltados);
+    }
+  }
+}
+
+void App::avanzarJuego(double dt) {
+  if (modo_ != Modo::Jugando || !emu_) return;
+  const bool* teclado = SDL_GetKeyboardState(nullptr);
+  uint16_t botones = botonesDesde(ajustes_, teclado, controles_);
+  bool rapido = teclado[SDL_SCANCODE_SPACE];
+
+  auto ejecutar = [&](bool conAudio) {
+    emu_->ejecutarCuadro(botones);
+    size_t n;
+    while ((n = emu_->leerAudio(bufAudio_.data(), bufAudio_.size() / 2)) > 0) {
+      if (conAudio && audio_) SDL_PutAudioStreamData(audio_, bufAudio_.data(), (int)(n * kBytesPorCuadroAudio));
+    }
+  };
+
+  if (rapido) {
+    if (audio_) SDL_ClearAudioStream(audio_);
+    for (int i = 0; i < kCuadrosAvanceRapido; ++i) ejecutar(false);
+    acumulado_ = 0;
+  } else {
+    acumulado_ += dt * emu_->cuadrosPorSegundo();
+    if (acumulado_ > 3) acumulado_ = 1;  // tras una pausa larga, no correr de golpe
+    int hechos = 0;
+    while (acumulado_ >= 1 && hechos < 3) {
+      ejecutar(true);
+      acumulado_ -= 1;
+      ++hechos;
+    }
+    if (audio_) {
+      int cola = SDL_GetAudioStreamQueued(audio_);
+      int maximo = (int)(kMaxColaAudio * kFrecuencia * kBytesPorCuadroAudio);
+      if (cola > maximo) SDL_ClearAudioStream(audio_);
+      // Si el audio está por acabarse, adelanta un cuadro para evitar cortes.
+      else if (cola < (int)(0.02 * kFrecuencia * kBytesPorCuadroAudio) && hechos < 3) ejecutar(true);
+    }
+  }
+  SDL_UpdateTexture(texJuego_, nullptr, emu_->imagen(), emu_->ancho() * 4);
+}
+
+void App::dibujarJuego() {
+  if (!texJuego_ || !emu_) return;
+  int w, h;
+  SDL_GetRenderOutputSize(render_, &w, &h);
+  float ew = (float)emu_->ancho(), eh = (float)emu_->alto();
+  float s = std::min(w / ew, h / eh);
+  if (ajustes_.escala >= 2) s = std::min(s, (float)ajustes_.escala);
+  SDL_FRect r{(w - ew * s) / 2, (h - eh * s) / 2, ew * s, eh * s};
+  SDL_RenderTexture(render_, texJuego_, nullptr, &r);
+}
+
+void App::dibujar() {
+  SDL_SetRenderDrawColor(render_, 0, 0, 0, 255);
+  SDL_RenderClear(render_);
+  if (modo_ == Modo::Jugando || modo_ == Modo::Pausa) dibujarJuego();
+
+  ImGuiIO& io = ImGui::GetIO();
+  if (modo_ == Modo::Jugando) io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+  else io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+
+  ImGui_ImplSDLRenderer3_NewFrame();
+  ImGui_ImplSDL3_NewFrame();
+  ImGui::NewFrame();
+
+  switch (modo_) {
+    case Modo::Biblioteca: {
+      AccionBiblioteca a = dibujarBiblioteca(*bib_, vistaBib_, tema_);
+      if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
+      else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
+      else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
+      else if (a.tipo == AccionBiblioteca::Eliminar) {
+        std::string t = bib_->buscar(a.id) ? bib_->buscar(a.id)->titulo : "";
+        bib_->eliminar(a.id);
+        vistaBib_.avisar("Se quitó " + t + " de la biblioteca.", ImGui::GetTime());
+      }
+      break;
+    }
+    case Modo::Pausa: {
+      AccionPausa a = dibujarPausa(juego_.titulo, espacio_, ocupado_, tema_);
+      if (a == AccionPausa::Continuar) modo_ = Modo::Jugando;
+      else if (a == AccionPausa::Guardar) {
+        emu_->guardarEstado(bib_->rutaEstado(juego_, espacio_));
+        actualizarEspacios();
+        modo_ = Modo::Jugando;
+      } else if (a == AccionPausa::Cargar) {
+        if (emu_->cargarEstado(bib_->rutaEstado(juego_, espacio_))) modo_ = Modo::Jugando;
+      } else if (a == AccionPausa::Reiniciar) {
+        emu_->reiniciar();
+        modo_ = Modo::Jugando;
+      } else if (a == AccionPausa::Salir) {
+        salirDelJuego();
+      }
+      if (modo_ == Modo::Jugando && audio_) SDL_ClearAudioStream(audio_);
+      break;
+    }
+    case Modo::Ajustes: {
+      int volumenAntes = ajustes_.volumen;
+      bool pcAntes = ajustes_.pantallaCompleta;
+      bool cerrar = dibujarAjustes(ajustes_, vistaAjustes_, tema_);
+      if (volumenAntes != ajustes_.volumen) aplicarVolumen();
+      if (pcAntes != ajustes_.pantallaCompleta) aplicarPantallaCompleta();
+      if (cerrar) {
+        guardarAjustes(datos_, ajustes_);
+        modo_ = Modo::Biblioteca;
+      }
+      break;
+    }
+    case Modo::Jugando:
+      break;
+  }
+
+  ImGui::Render();
+  SDL_SetRenderScale(render_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
+  ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), render_);
+  SDL_SetRenderScale(render_, 1, 1);
+}
+
+bool App::capturar() {
+  SDL_Surface* s = SDL_RenderReadPixels(render_, nullptr);
+  if (!s) return false;
+  bool ok = SDL_SaveBMP(s, op_.salidaCaptura.u8string().c_str());
+  SDL_DestroySurface(s);
+  return ok;
+}
+
+int App::ejecutar() {
+  if (!iniciar()) {
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Emulador", SDL_GetError(), nullptr);
+    return 1;
+  }
+  uint64_t antes = SDL_GetTicksNS();
+  while (corriendo_) {
+    procesarEventos();
+    uint64_t ahora = SDL_GetTicksNS();
+    double dt = (ahora - antes) / 1e9;
+    antes = ahora;
+    if (!op_.captura.empty()) dt = 1.0 / 60.0;  // capturas deterministas
+    avanzarJuego(dt);
+    dibujar();
+    if (!op_.captura.empty() && ++cuadrosCaptura_ >= 40) {
+      bool ok = capturar();
+      SDL_RenderPresent(render_);
+      return ok ? 0 : 2;
+    }
+    SDL_RenderPresent(render_);
+  }
+  return 0;
+}
+
+}  // namespace
+
+int ejecutarApp(int argc, char** argv) {
+  App app(leerOpciones(argc, argv));
+  return app.ejecutar();
+}

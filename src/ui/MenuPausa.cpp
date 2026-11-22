@@ -5,7 +5,7 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
   const ColoresTema& c = tema.config().colores;
   float dpi = tema.escalaDpi();
   ImGuiViewport* vp = ImGui::GetMainViewport();
-  ImVec2 tam(420 * dpi, 470 * dpi);
+  ImVec2 tam(420 * dpi, 0);
 
   // Oscurece el juego detrás
   ImGui::GetBackgroundDrawList()->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
@@ -15,14 +15,15 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
   SDL_Texture* panel = tema.imagen("pausa");
   if (panel) ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 0));
   ImGui::Begin("##pausa", nullptr,
-               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+               ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                   ImGuiWindowFlags_AlwaysAutoResize);
   if (panel) {
     ImGui::PopStyleColor();
-    ImVec2 a = ImGui::GetWindowPos();
-    dibujarCubriendo(ImGui::GetWindowDrawList(), panel, a, ImVec2(a.x + tam.x, a.y + tam.y));
+    ImVec2 a = ImGui::GetWindowPos(), s = ImGui::GetWindowSize();
+    dibujarCubriendo(ImGui::GetWindowDrawList(), panel, a, ImVec2(a.x + s.x, a.y + s.y));
   }
 
-  float ancho = ImGui::GetContentRegionAvail().x;
+  float ancho = tam.x - 2 * ImGui::GetStyle().WindowPadding.x;
   ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.4f);
   ImGui::TextUnformatted("Pausa");
   ImGui::PopFont();
