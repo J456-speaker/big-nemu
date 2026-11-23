@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
-echo "== Game Boy Ultra Advance Emulator: compilando para Mac (script v2.4c) =="
+echo "== Game Boy Ultra Advance Emulator: compilando para Mac (script v2.4d) =="
 # Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
 # ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
 xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true

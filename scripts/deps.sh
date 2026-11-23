@@ -13,11 +13,13 @@ if [ ! -d miniz ]; then curl -sSLf -o /tmp/miniz.zip https://github.com/richgel9
 [ -f doctest.h ] || curl -sSLf -o doctest.h https://github.com/doctest/doctest/releases/download/v2.4.11/doctest.h
 if [ ! -d SDL3-src ]; then curl -sSLf https://github.com/libsdl-org/SDL/releases/download/release-$SDLV/SDL3-$SDLV.tar.gz | tar xz && mv SDL3-$SDLV SDL3-src; fi
 if [ ! -d SDL3-mingw ]; then curl -sSLf https://github.com/libsdl-org/SDL/releases/download/release-$SDLV/SDL3-devel-$SDLV-mingw.tar.gz | tar xz && mv SDL3-$SDLV/x86_64-w64-mingw32 SDL3-mingw && rm -rf SDL3-$SDLV; fi
-if [ ! -d roms ]; then
-  mkdir roms
-  git clone -q --depth 1 https://github.com/jsmolka/gba-tests /tmp/gba-tests
-  git clone -q --depth 1 https://github.com/retrio/gb-test-roms /tmp/gb-test-roms
-  cp /tmp/gba-tests/ppu/hello.gba /tmp/gba-tests/save/sram.gba /tmp/gb-test-roms/cpu_instrs/cpu_instrs.gb roms/
+if [ ! -f roms/cpu_instrs.gb ] || [ ! -f roms/hello.gba ] || [ ! -f roms/sram.gba ]; then
+  mkdir -p roms
+  TMPROMS="$(mktemp -d)"  # carpeta temporal nueva cada vez
+  git clone -q --depth 1 https://github.com/jsmolka/gba-tests "$TMPROMS/gba-tests"
+  git clone -q --depth 1 https://github.com/retrio/gb-test-roms "$TMPROMS/gb-test-roms"
+  cp "$TMPROMS/gba-tests/ppu/hello.gba" "$TMPROMS/gba-tests/save/sram.gba" "$TMPROMS/gb-test-roms/cpu_instrs/cpu_instrs.gb" roms/
+  rm -rf "$TMPROMS"
 fi
 # Juegos y audio de prueba propios (tono.gb emite un tono; tono.mp3 dura 2 s)
 cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 ../tests/fixtures/portada.png ../tests/fixtures/portada.jpg roms/
