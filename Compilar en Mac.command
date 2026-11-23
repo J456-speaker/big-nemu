@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
-echo "== Game Boy Ultra Advance Emulator: compilando para Mac =="
+echo "== Game Boy Ultra Advance Emulator: compilando para Mac (script v2.4b) =="
 # Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
 # ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
 xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true
@@ -27,7 +27,12 @@ if [ ! -x .herramientas/bin/cmake ]; then
   .herramientas/bin/pip install --quiet --upgrade pip
   .herramientas/bin/pip install --quiet "cmake>=3.24,<4" ninja
 fi
-export PATH="$PWD/.herramientas/bin:$PATH"
+# Se usan directamente los programas de CMake y Ninja (sin los "lanzadores" de Python),
+# porque macOS puede bloquear scripts descargados.
+CMAKE_DIR="$(.herramientas/bin/python3 -c 'import cmake; print(cmake.CMAKE_BIN_DIR)')"
+NINJA_DIR="$(.herramientas/bin/python3 -c 'import ninja; print(ninja.BIN_DIR)')"
+export PATH="$CMAKE_DIR:$NINJA_DIR:$PATH"
+echo "CMake: $(cmake --version | head -1) · Ninja: $(ninja --version)"
 
 # 3. Compilar, probar y empaquetar
 echo "Compilando (la primera vez tarda entre 5 y 15 minutos)..."
