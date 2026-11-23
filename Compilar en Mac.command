@@ -6,6 +6,9 @@ REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
 echo "== Game Boy Ultra Advance Emulator: compilando para Mac =="
+# Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
+# ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
+xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true
 
 # 1. Herramientas de Apple (compilador, git)
 if ! xcode-select -p >/dev/null 2>&1 || ! command -v clang >/dev/null 2>&1; then
@@ -28,10 +31,10 @@ export PATH="$PWD/.herramientas/bin:$PATH"
 
 # 3. Compilar, probar y empaquetar
 echo "Compilando (la primera vez tarda entre 5 y 15 minutos)..."
-scripts/build-macos.sh
+bash scripts/build-macos.sh
 echo "Corriendo las pruebas..."
 build-macos/pruebas
-scripts/empaquetar-macos.sh
+bash scripts/empaquetar-macos.sh
 
 # 4. Dejar la app en Aplicaciones
 APP="build-macos/Game Boy Ultra Advance.app"

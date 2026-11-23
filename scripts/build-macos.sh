@@ -2,7 +2,7 @@
 # Compila la app universal (Apple Silicon + Intel) en una Mac y arma el .zip.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scripts/deps.sh >/dev/null
+bash scripts/deps.sh >/dev/null
 # ARQUITECTURAS="arm64;x86_64" arma una app universal; por defecto, solo la de esta Mac (más rápido)
 ARQ="-DCMAKE_OSX_ARCHITECTURES=${ARQUITECTURAS:-$(uname -m)} -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"
 mkdir -p build-deps
