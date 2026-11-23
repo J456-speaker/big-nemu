@@ -1,3 +1,4 @@
+#include "core/Info.h"
 #include "input/Controles.h"
 #include "ui/Vistas.h"
 
@@ -41,10 +42,12 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
   e.teclaCapturada = -1;
   e.botonCapturado = -1;
 
+  if (SDL_Texture* f = tema.imagen("fondo"))  // el fondo de la biblioteca sigue visible detrás
+    dibujarCubriendo(ImGui::GetBackgroundDrawList(), f, vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y));
   ImGui::GetBackgroundDrawList()->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
                                                 IM_COL32(0, 0, 0, 150));
   ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(std::min(680 * dpi, vp->Size.x - 40), std::min(600 * dpi, vp->Size.y - 40)));
+  ImGui::SetNextWindowSize(ImVec2(std::min(680 * dpi, vp->Size.x - 40), std::min(660 * dpi, vp->Size.y - 40)));
   ImGui::Begin("##ajustes", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
   ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.4f);
@@ -107,6 +110,48 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
         a.teclas = d.teclas;
         a.botonesControl = d.botonesControl;
       }
+      ImGui::EndTabItem();
+    }
+    if (ImGui::BeginTabItem("Acerca de")) {
+      // Área con desplazamiento para que nada quede detrás del botón "Listo"
+      ImGui::BeginChild("##acerca", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 12 * dpi)));
+      ImGui::Spacing();
+      if (SDL_Texture* logo = tema.imagen("logo")) {
+        float tw, th;
+        SDL_GetTextureSize(logo, &tw, &th);
+        float h = 64 * dpi;
+        ImGui::Image(refTextura(logo), ImVec2(tw * h / th, h));
+      }
+      ImGui::Spacing();
+      if (ImGui::BeginTable("##info", 2, ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("a", ImGuiTableColumnFlags_WidthStretch, 0.8f);
+        ImGui::TableSetupColumn("b", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        for (const auto& [k, v] : infoPrograma()) {
+          ImGui::TableNextRow();
+          ImGui::TableNextColumn();
+          ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+          ImGui::TextUnformatted(k.c_str());
+          ImGui::PopStyleColor();
+          ImGui::TableNextColumn();
+          ImGui::TextWrapped("%s", v.c_str());
+        }
+        ImGui::EndTable();
+      }
+      ImGui::Separator();
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      ImGui::TextUnformatted("Tus juegos y partidas se guardan en:");
+      ImGui::PopStyleColor();
+      ImGui::TextWrapped("%s", e.carpetaDatos.c_str());
+      if (ImGui::Button("Abrir carpeta de datos")) SDL_OpenURL(urlDeArchivo(e.carpetaDatos).c_str());
+      ImGui::SameLine();
+      if (ImGui::Button("Sitio de mGBA")) SDL_OpenURL("https://mgba.io/");
+      ImGui::Spacing();
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      ImGui::TextWrapped("La emulación es obra de mGBA, de Vicki Pfau (endrift) y colaboradores, con licencia "
+                         "MPL 2.0. También usa SDL, Dear ImGui, miniz, dr_mp3, nlohmann/json y stb_image. "
+                         "El arte, los fondos y los sonidos son originales. Licencias completas en LICENCIAS.txt.");
+      ImGui::PopStyleColor();
+      ImGui::EndChild();
       ImGui::EndTabItem();
     }
     ImGui::EndTabBar();

@@ -1,6 +1,6 @@
 GAME BOY ULTRA ADVANCE EMULATOR PARA MAC
 ========================================
-Versión 2.1 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.2 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR
@@ -36,6 +36,10 @@ MÚSICA, FONDOS Y ARTE
   "Música" agrega tus canciones .mp3. "Fondo" muestra la lista de fondos.
   El arte viene dentro de la app (clic derecho > Mostrar contenido del paquete >
   Contents > Resources > Tema), y ahí puedes reemplazarlo con el tuyo.
+
+ACERCA DE
+  En Ajustes > Acerca de ves la versión, el núcleo (mGBA 0.10.5), las consolas que
+  emula, dónde se guardan tus datos (con un botón para abrir esa carpeta) y los créditos.
 
 ROM HACKS
   Funcionan si el archivo ya viene parchado (.gba, .gb, .gbc). Si viene como parche

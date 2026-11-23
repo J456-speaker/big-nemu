@@ -28,6 +28,6 @@ jobs:
         with:
           name: GameBoyUltraAdvance-Mac
           path: |
-            dist/GameBoyUltraAdvance-Mac-v2.1.zip
+            dist/GameBoyUltraAdvance-Mac-v2.2.zip
             captura.bmp
             juego.bmp

@@ -49,6 +49,7 @@ struct EstadoVistaAjustes {
   std::string esperandoControl;  // botón que espera un botón del control nuevo
   int teclaCapturada = -1;       // lo llena la app con la siguiente tecla
   int botonCapturado = -1;       // lo llena la app con el siguiente botón del control
+  std::string carpetaDatos;      // para la pestaña "Acerca de"
 };
 // Devuelve true cuando la persona cierra la ventana de ajustes.
 bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema);

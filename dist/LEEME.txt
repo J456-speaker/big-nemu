@@ -1,6 +1,6 @@
 GAME BOY ULTRA ADVANCE EMULATOR
 ===============================
-Versión 2.1 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.2 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Game Boy Ultra Advance).
@@ -35,6 +35,10 @@ MÚSICA
   El botón "Música" abre el reproductor: agrega tus canciones .mp3 (o arrástralas
   a la ventana), elige cuál suena, pausa, pasa a la siguiente o cambia el volumen.
   Suena mientras estás en la biblioteca y se pausa sola al jugar.
+
+ACERCA DE
+  En Ajustes > Acerca de ves la versión, el núcleo (mGBA 0.10.5), las consolas que
+  emula, dónde se guardan tus datos (con un botón para abrir esa carpeta) y los créditos.
 
 ROM HACKS
   Funcionan igual que cualquier juego si el archivo ya viene parchado (.gba, .gb, .gbc).

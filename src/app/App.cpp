@@ -176,6 +176,7 @@ bool App::iniciar() {
   }
   bib_ = std::make_unique<Biblioteca>(datos_);
   ajustes_ = cargarAjustes(datos_);
+  vistaAjustes_.carpetaDatos = datos_.u8string();
   if (!bib_->sePuedeEscribir() && op_.captura.empty()) {
     SDL_ShowSimpleMessageBox(
         SDL_MESSAGEBOX_WARNING, kNombre,
