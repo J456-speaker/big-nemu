@@ -459,7 +459,7 @@ void App::procesarEventos() {
           modo_ = Modo::Jugando;
         }
         break;
-      case SDL_EVENT_KEY_DOWN:
+      case SDL_EVENT_KEY_DOWN: {
         if (ev.key.repeat) break;
         if (capturando) {
           if (ev.key.scancode == SDL_SCANCODE_ESCAPE) {
@@ -488,6 +488,7 @@ void App::procesarEventos() {
           }
         }
         break;
+      }
       default:
         break;
     }
