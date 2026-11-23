@@ -5,21 +5,21 @@
 namespace {
 const char* nombreBotonControl(int b) {
   switch (b) {
-    case SDL_GAMEPAD_BUTTON_SOUTH: return "A (abajo)";
-    case SDL_GAMEPAD_BUTTON_EAST: return "B (derecha)";
-    case SDL_GAMEPAD_BUTTON_WEST: return "X (izquierda)";
-    case SDL_GAMEPAD_BUTTON_NORTH: return "Y (arriba)";
+    case SDL_GAMEPAD_BUTTON_SOUTH: return T("A (abajo)");
+    case SDL_GAMEPAD_BUTTON_EAST: return T("B (derecha)");
+    case SDL_GAMEPAD_BUTTON_WEST: return T("X (izquierda)");
+    case SDL_GAMEPAD_BUTTON_NORTH: return T("Y (arriba)");
     case SDL_GAMEPAD_BUTTON_BACK: return "Back / Select";
     case SDL_GAMEPAD_BUTTON_START: return "Start";
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return "LB";
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return "RB";
-    case SDL_GAMEPAD_BUTTON_DPAD_UP: return "Cruceta arriba";
-    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return "Cruceta abajo";
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return "Cruceta izquierda";
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return "Cruceta derecha";
-    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "Stick izquierdo";
-    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "Stick derecho";
-    default: return "Otro botón";
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return T("Cruceta arriba");
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return T("Cruceta abajo");
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return T("Cruceta izquierda");
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return T("Cruceta derecha");
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return T("Stick izquierdo");
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return T("Stick derecho");
+    default: return T("Otro botón");
   }
 }
 }  // namespace
@@ -51,52 +51,58 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
   ImGui::Begin("##ajustes", nullptr,
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
   ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.4f);
-  ImGui::TextUnformatted("Ajustes");
+  ImGui::TextUnformatted(T("Ajustes"));
   ImGui::PopFont();
 
   if (ImGui::BeginTabBar("##pestanas")) {
     if (ImGui::BeginTabItem("General")) {
       ImGui::Spacing();
-      ImGui::TextUnformatted("Volumen");
+      ImGui::TextUnformatted(T("Volumen"));
       ImGui::SetNextItemWidth(-1);
       ImGui::SliderInt("##vol", &a.volumen, 0, 100, "%d%%");
       ImGui::Spacing();
-      ImGui::TextUnformatted("Tamaño de la pantalla de juego");
-      const char* escalas[] = {"Ajustar a la ventana", "2x", "3x", "4x", "5x", "6x"};
+      ImGui::TextUnformatted(T("Tamaño de la pantalla de juego"));
+      const char* escalas[] = {T("Ajustar a la ventana"), "2x", "3x", "4x", "5x", "6x"};
       int idx = a.escala == 0 ? 0 : a.escala - 1;
       ImGui::SetNextItemWidth(-1);
       if (ImGui::Combo("##escala", &idx, escalas, 6)) a.escala = idx == 0 ? 0 : idx + 1;
       ImGui::Spacing();
-      ImGui::Checkbox("Pantalla completa (F11)", &a.pantallaCompleta);
-      ImGui::Checkbox("Suavizar la imagen del juego", &a.suavizado);
+      ImGui::TextUnformatted(T("Idioma"));
+      int idi = a.idioma == "en" ? 1 : 0;
+      const char* idiomas[] = {"Español", "English"};
+      ImGui::SetNextItemWidth(-1);
+      if (ImGui::Combo("##idioma", &idi, idiomas, 2)) a.idioma = idi == 1 ? "en" : "es";
+      ImGui::Spacing();
+      ImGui::Checkbox(T("Pantalla completa (F11)"), &a.pantallaCompleta);
+      ImGui::Checkbox(T("Suavizar la imagen del juego"), &a.suavizado);
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextWrapped("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego.");
+      ImGui::TextWrapped(T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));
       ImGui::PopStyleColor();
       ImGui::EndTabItem();
     }
-    if (ImGui::BeginTabItem("Controles")) {
+    if (ImGui::BeginTabItem(T("Controles"))) {
       ImGui::Spacing();
       if (ImGui::BeginTable("##teclas", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp,
                             ImVec2(0, -ImGui::GetFrameHeightWithSpacing() * 2.2f))) {
-        ImGui::TableSetupColumn("Botón", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("Teclado", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("Control", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableSetupColumn(T("Botón"), ImGuiTableColumnFlags_WidthStretch, 0.8f);
+        ImGui::TableSetupColumn(T("Teclado"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
+        ImGui::TableSetupColumn(T("Control"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
         ImGui::TableHeadersRow();
         for (const auto& n : kNombresBotones) {
           ImGui::PushID(n.c_str());
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
           ImGui::AlignTextToFramePadding();
-          ImGui::TextUnformatted(n.c_str());
+          ImGui::TextUnformatted(T(n.c_str()));
           ImGui::TableNextColumn();
-          std::string t = e.esperandoTecla == n ? "Presiona una tecla..." : nombreTecla(a.teclas[n]);
+          std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : nombreTecla(a.teclas[n]);
           if (ImGui::Button((t + "##k").c_str(), ImVec2(-1, 0))) {
             e.esperandoTecla = n;
             e.esperandoControl.clear();
           }
           ImGui::TableNextColumn();
-          std::string g = e.esperandoControl == n ? "Presiona un botón..." : nombreBotonControl(a.botonesControl[n]);
+          std::string g = e.esperandoControl == n ? T("Presiona un botón...") : nombreBotonControl(a.botonesControl[n]);
           if (ImGui::Button((g + "##g").c_str(), ImVec2(-1, 0))) {
             e.esperandoControl = n;
             e.esperandoTecla.clear();
@@ -105,15 +111,15 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
         }
         ImGui::EndTable();
       }
-      if (ImGui::Button("Restaurar predeterminados")) {
+      if (ImGui::Button(T("Restaurar predeterminados"))) {
         Ajustes d = ajustesPredeterminados();
         a.teclas = d.teclas;
         a.botonesControl = d.botonesControl;
       }
       ImGui::EndTabItem();
     }
-    if (ImGui::BeginTabItem("Acerca de")) {
-      // Área con desplazamiento para que nada quede detrás del botón "Listo"
+    if (ImGui::BeginTabItem(T("Acerca de"))) {
+      // Área con desplazamiento para que nada quede detrás del botón T("Listo")
       ImGui::BeginChild("##acerca", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 12 * dpi)));
       ImGui::Spacing();
       if (SDL_Texture* logo = tema.imagen("logo")) {
@@ -130,26 +136,26 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
           ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-          ImGui::TextUnformatted(k.c_str());
+          ImGui::TextUnformatted(T(k.c_str()));
           ImGui::PopStyleColor();
           ImGui::TableNextColumn();
-          ImGui::TextWrapped("%s", v.c_str());
+          ImGui::TextWrapped("%s", T(v.c_str()));
         }
         ImGui::EndTable();
       }
       ImGui::Separator();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextUnformatted("Tus juegos y partidas se guardan en:");
+      ImGui::TextUnformatted(T("Tus juegos y partidas se guardan en:"));
       ImGui::PopStyleColor();
       ImGui::TextWrapped("%s", e.carpetaDatos.c_str());
-      if (ImGui::Button("Abrir carpeta de datos")) SDL_OpenURL(urlDeArchivo(e.carpetaDatos).c_str());
+      if (ImGui::Button(T("Abrir carpeta de datos"))) SDL_OpenURL(urlDeArchivo(e.carpetaDatos).c_str());
       ImGui::SameLine();
-      if (ImGui::Button("Sitio de mGBA")) SDL_OpenURL("https://mgba.io/");
+      if (ImGui::Button(T("Sitio de mGBA"))) SDL_OpenURL("https://mgba.io/");
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextWrapped("La emulación es obra de mGBA, de Vicki Pfau (endrift) y colaboradores, con licencia "
-                         "MPL 2.0. También usa SDL, Dear ImGui, miniz, dr_mp3, nlohmann/json y stb_image. "
-                         "El arte, los fondos y los sonidos son originales. Licencias completas en LICENCIAS.txt.");
+      ImGui::TextWrapped("%s", T("La emulación es obra de mGBA, de Vicki Pfau (endrift) y colaboradores, con licencia "
+                                 "MPL 2.0. También usa SDL, Dear ImGui, miniz, dr_mp3, nlohmann/json y stb_image. "
+                                 "El arte, los fondos y los sonidos son originales. Licencias completas en LICENCIAS.txt."));
       ImGui::PopStyleColor();
       ImGui::EndChild();
       ImGui::EndTabItem();
@@ -159,7 +165,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
 
   ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetFrameHeight() - ImGui::GetStyle().WindowPadding.y);
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button("Listo", ImVec2(-1, 0))) cerrar = true;
+  if (ImGui::Button(T("Listo"), ImVec2(-1, 0))) cerrar = true;
   ImGui::PopStyleColor();
   ImGui::End();
   return cerrar;

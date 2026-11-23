@@ -1,6 +1,6 @@
 GAME BOY ULTRA ADVANCE EMULATOR
 ===============================
-Versión 2.3 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.4 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Game Boy Ultra Advance).
@@ -43,6 +43,16 @@ MÚSICA
   El botón "Música" abre el reproductor: agrega tus canciones .mp3 (o arrástralas
   a la ventana), elige cuál suena, pausa, pasa a la siguiente o cambia el volumen.
   Suena mientras estás en la biblioteca y se pausa sola al jugar.
+
+IDIOMA
+  El botón ES/EN de la barra de arriba cambia todo el programa entre español e inglés.
+  También está en Ajustes > General > Idioma. El programa recuerda tu elección.
+
+PORTADAS
+  Pasa el mouse sobre un juego (o selecciónalo) y toca el botón "Portada" de su
+  tarjeta para elegir una imagen PNG o JPG. También puedes arrastrar la imagen a la
+  ventana con el juego seleccionado, o usar clic derecho > Poner portada / Quitar portada.
+  Con control: botón X sobre el juego. Las portadas se guardan en Datos\Portadas.
 
 ACERCA DE
   En Ajustes > Acerca de ves la versión, el núcleo (mGBA 0.10.5), las consolas que

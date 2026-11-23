@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <fstream>
 
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_PNG
-#define STBI_NO_STDIO
-#include "stb_image.h"
+#include "stb_image.h"  // la implementación está en core/Imagen.cpp
 
 namespace fs = std::filesystem;
 
@@ -87,6 +84,9 @@ Tema::~Tema() { liberar(); }
 void Tema::liberar() {
   for (auto& [n, t] : imagenes_) SDL_DestroyTexture(t);
   imagenes_.clear();
+  for (auto& [r, tx] : portadas_)
+    if (tx) SDL_DestroyTexture(tx);
+  portadas_.clear();
   for (SDL_Texture* tx : fondos_) SDL_DestroyTexture(tx);
   fondos_.clear();
   rutasFondos_.clear();
@@ -96,6 +96,7 @@ void Tema::liberar() {
 
 void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaDpi) {
   dpi_ = escalaDpi;
+  renderer_ = renderer;
   config_ = leerConfigTema(carpeta / "tema.json");
   for (const char* n : kImagenes) {
     if (SDL_Texture* t = cargarPng(renderer, carpeta / (std::string(n) + ".png"), config_.pixelado))
@@ -147,6 +148,23 @@ SDL_Texture* Tema::imagen(const std::string& nombre) const {
 }
 
 void Tema::elegirFondo(const std::string& nombre) { fondoActual_ = indiceFondo(rutasFondos_, nombre); }
+
+SDL_Texture* Tema::portada(const fs::path& ruta) {
+  if (ruta.empty() || !renderer_) return nullptr;
+  std::string k = ruta.u8string();
+  auto it = portadas_.find(k);
+  if (it != portadas_.end()) return it->second;
+  SDL_Texture* tx = cargarPng(renderer_, ruta, false);  // stb_image también lee JPG
+  portadas_[k] = tx;
+  return tx;
+}
+
+void Tema::olvidarPortada(const fs::path& ruta) {
+  auto it = portadas_.find(ruta.u8string());
+  if (it == portadas_.end()) return;
+  if (it->second) SDL_DestroyTexture(it->second);
+  portadas_.erase(it);
+}
 
 std::vector<std::string> Tema::nombresFondos() const {
   std::vector<std::string> n;

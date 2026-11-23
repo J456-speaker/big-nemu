@@ -11,6 +11,6 @@ ditto "$APP" "$S/Game Boy Ultra Advance.app"
 cp dist/LEEME-MAC.txt "$S/LEEME.txt"
 cp dist/LICENCIAS.txt "$S/"
 mkdir -p dist
-rm -f dist/GameBoyUltraAdvance-Mac-v2.3.zip
-(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Game Boy Ultra Advance Emulator" ../dist/GameBoyUltraAdvance-Mac-v2.3.zip)
-ls -la dist/GameBoyUltraAdvance-Mac-v2.3.zip
+rm -f dist/GameBoyUltraAdvance-Mac-v2.4.zip
+(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Game Boy Ultra Advance Emulator" ../dist/GameBoyUltraAdvance-Mac-v2.4.zip)
+ls -la dist/GameBoyUltraAdvance-Mac-v2.4.zip

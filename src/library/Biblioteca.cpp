@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <fstream>
 
+#include "core/Imagen.h"
 #include "core/Texto.h"
 #include "json.hpp"
 
@@ -40,7 +41,12 @@ Biblioteca::Biblioteca(fs::path datos) : datos_(std::move(datos)) {
   fs::create_directories(datos_ / "Juegos", ec);
   fs::create_directories(datos_ / "Partidas", ec);
   fs::create_directories(datos_ / "Estados", ec);
+  fs::create_directories(datos_ / "Portadas", ec);
   cargar();
+  for (const auto& e : fs::directory_iterator(datos_ / "Portadas", ec)) {
+    std::string x = e.path().extension().u8string();
+    if (x == ".png" || x == ".jpg") portadas_[e.path().stem().u8string()] = e.path();
+  }
 }
 
 void Biblioteca::cargar() {
@@ -180,4 +186,45 @@ bool Biblioteca::sePuedeEscribir() const {
   std::error_code ec;
   fs::remove(prueba, ec);
   return true;
+}
+
+namespace {
+const char* kExtPortada[] = {".png", ".jpg"};
+}
+
+Biblioteca::ResultadoAgregar Biblioteca::ponerPortada(const std::string& id, const fs::path& imagen) {
+  const char* kMala = "Esa imagen no se puede usar. Elige un archivo PNG o JPG.";
+  if (!buscar(id)) return {false, kMala};
+  std::error_code ec;
+  uintmax_t tam = fs::file_size(imagen, ec);
+  if (ec || tam == 0 || tam > 30ull * 1024 * 1024) return {false, kMala};
+  std::vector<uint8_t> bytes((size_t)tam);
+  {
+    std::ifstream f(imagen, std::ios::binary);
+    f.read(reinterpret_cast<char*>(bytes.data()), (std::streamsize)tam);
+    if (!f) return {false, kMala};
+  }
+  if (!esImagenValida(bytes.data(), bytes.size())) return {false, kMala};
+  bool png = bytes.size() > 4 && bytes[0] == 0x89 && bytes[1] == 'P';
+  quitarPortada(id);
+  fs::path destino = datos_ / "Portadas" / (id + (png ? ".png" : ".jpg"));
+  {
+    std::ofstream f(destino, std::ios::binary | std::ios::trunc);
+    f.write(reinterpret_cast<const char*>(bytes.data()), (std::streamsize)bytes.size());
+    f.close();
+    if (!f) return {false, "No se pudo guardar la portada en la carpeta Datos."};
+  }
+  portadas_[id] = destino;
+  return {true, "Portada guardada."};
+}
+
+void Biblioteca::quitarPortada(const std::string& id) {
+  std::error_code ec;
+  for (const char* e : kExtPortada) fs::remove(datos_ / "Portadas" / (id + e), ec);
+  portadas_.erase(id);
+}
+
+fs::path Biblioteca::rutaPortada(const Juego& g) const {
+  auto it = portadas_.find(g.id);
+  return it == portadas_.end() ? fs::path() : it->second;
 }

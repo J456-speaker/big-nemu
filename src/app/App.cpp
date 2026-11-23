@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "audio/Musica.h"
+#include "core/Idioma.h"
 #include "core/Incluidos.h"
 #include "emu/Emulador.h"
 #include "emu/Ritmo.h"
@@ -82,6 +83,8 @@ class App {
   void dibujarJuego();
   bool capturar();
   void abrirDialogoMusica();
+  void abrirDialogoPortada(const std::string& id);
+  void ponerPortada(const std::string& id, const fs::path& imagen);
   void agregarMusica(const std::vector<fs::path>& archivos);
   void reproducir(const std::string& nombre);
   void actualizarMusica();
@@ -113,6 +116,8 @@ class App {
   std::mutex mutexPendientes_;
   std::vector<fs::path> pendientes_;  // archivos del diálogo (llega desde otro hilo)
   std::vector<fs::path> pendientesMusica_;
+  std::string idPortadaPendiente_;              // juego que espera su portada (diálogo abierto)
+  std::vector<fs::path> pendientesPortada_;
   // Música del menú
   std::unique_ptr<ListaMusica> musica_;
   std::unique_ptr<CancionMp3> cancion_;
@@ -163,26 +168,27 @@ bool App::iniciar() {
 #else
   datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;
 #endif
+  ajustes_ = cargarAjustes(datos_);
+  fijarIdioma(idiomaDeCodigo(ajustes_.idioma));
   {
     // Abierto desde dentro del .zip: Windows lo copia a una carpeta temporal y se perdería todo.
     std::string b8 = base_.u8string();
     std::transform(b8.begin(), b8.end(), b8.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     if (op_.captura.empty() && b8.find("\\appdata\\local\\temp\\") != std::string::npos) {
       SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, kNombre,
-                               "Parece que abriste el programa desde dentro del .zip.\n\n"
-                               "Así no se guardan tus juegos ni tus partidas. Haz clic derecho en el .zip, "
-                               "elige \"Extraer todo\" y abre el programa desde la carpeta extraída.",
+                               T("Parece que abriste el programa desde dentro del .zip.\n\n"
+                                 "Así no se guardan tus juegos ni tus partidas. Haz clic derecho en el .zip, "
+                                 "elige \"Extraer todo\" y abre el programa desde la carpeta extraída."),
                                nullptr);
     }
   }
   bib_ = std::make_unique<Biblioteca>(datos_);
-  ajustes_ = cargarAjustes(datos_);
   vistaAjustes_.carpetaDatos = datos_.u8string();
   if (!bib_->sePuedeEscribir() && op_.captura.empty()) {
     SDL_ShowSimpleMessageBox(
         SDL_MESSAGEBOX_WARNING, kNombre,
-        "No se puede guardar en la carpeta del programa, así que tus partidas no se guardarían.\n\n"
-        "Mueve la carpeta del emulador a Documentos o al Escritorio y vuelve a abrirlo.",
+        T("No se puede guardar en la carpeta del programa, así que tus partidas no se guardarían.\n\n"
+          "Mueve la carpeta del emulador a Documentos o al Escritorio y vuelve a abrirlo."),
         nullptr);
   }
 
@@ -271,14 +277,7 @@ void App::agregarArchivos(const std::vector<fs::path>& archivos) {
     else ++malos;
     unico = r.mensaje;
   }
-  std::string m;
-  if (archivos.size() == 1) {
-    m = unico;
-  } else {
-    m = "Se agregaron " + std::to_string(ok) + (ok == 1 ? " juego" : " juegos");
-    if (ya) m += ", " + std::to_string(ya) + " ya estaban";
-    if (malos) m += ", " + std::to_string(malos) + " no eran juegos";
-  }
+  std::string m = archivos.size() == 1 ? Tm(unico) : resumenJuegos(ok, ya, malos);
   vistaBib_.avisar(m, ImGui::GetCurrentContext() ? ImGui::GetTime() : 0);
   tema_.sonar(ok > 0 ? "agregado" : "error");
 }
@@ -286,7 +285,9 @@ void App::agregarArchivos(const std::vector<fs::path>& archivos) {
 void App::abrirDialogoAgregar() {
   if (dialogoAbierto_) return;
   dialogoAbierto_ = true;
-  static const SDL_DialogFileFilter filtros[] = {{"Juegos de GBA, GB y GBC", "gba;gb;gbc;zip"}};
+  // SDL usa los filtros hasta que se cierra el diálogo: deben vivir más allá de esta función
+  static SDL_DialogFileFilter filtros[1];
+  filtros[0] = {T("Juegos de GBA, GB y GBC"), "gba;gb;gbc;zip"};
   SDL_ShowOpenFileDialog(
       [](void* yo, const char* const* lista, int) {
         auto* app = static_cast<App*>(yo);
@@ -308,13 +309,13 @@ void App::jugar(const std::string& id) {
   std::string err;
   auto rom = cargarRom(bib_->rutaRom(*j), err);
   if (!rom) {
-    vistaBib_.avisar(err, ImGui::GetTime());
+    vistaBib_.avisar(Tm(err), ImGui::GetTime());
     tema_.sonar("error");
     return;
   }
   emu_ = Emulador::abrir(*rom, bib_->rutaPartida(*j), kFrecuencia, err);
   if (!emu_) {
-    vistaBib_.avisar(err, ImGui::GetTime());
+    vistaBib_.avisar(Tm(err), ImGui::GetTime());
     tema_.sonar("error");
     return;
   }
@@ -399,18 +400,43 @@ void App::agregarMusica(const std::vector<fs::path>& archivos) {
     (r.ok ? ok : malos)++;
     unico = r.mensaje;
   }
-  std::string m = archivos.size() == 1 ? unico
-                                       : u8"Se agregaron " + std::to_string(ok) + (ok == 1 ? u8" canción" : " canciones") +
-                                             (malos ? ", " + std::to_string(malos) + " no eran .mp3" : "");
+  std::string m = archivos.size() == 1 ? Tm(unico) : resumenCanciones(ok, malos);
   vistaBib_.avisar(m, ImGui::GetTime());
   tema_.sonar(ok > 0 ? "agregado" : "error");
   if (!cancion_ && ok > 0) reproducir(musica_->siguiente(""));
 }
 
+void App::ponerPortada(const std::string& id, const fs::path& imagen) {
+  const Juego* j = bib_->buscar(id);
+  if (!j) return;
+  tema_.olvidarPortada(bib_->rutaPortada(*j));
+  auto r = bib_->ponerPortada(id, imagen);
+  tema_.olvidarPortada(bib_->rutaPortada(*j));
+  vistaBib_.avisar(Tm(r.mensaje), ImGui::GetTime());
+  tema_.sonar(r.ok ? "agregado" : "error");
+}
+
+void App::abrirDialogoPortada(const std::string& id) {
+  if (dialogoAbierto_) return;
+  dialogoAbierto_ = true;
+  idPortadaPendiente_ = id;
+  static SDL_DialogFileFilter filtros[1];
+  filtros[0] = {T("Imágenes PNG o JPG"), "png;jpg;jpeg"};
+  SDL_ShowOpenFileDialog(
+      [](void* yo, const char* const* lista, int) {
+        auto* app = static_cast<App*>(yo);
+        std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        app->dialogoAbierto_ = false;
+        if (lista && *lista) app->pendientesPortada_.push_back(fs::u8path(*lista));
+      },
+      this, ventana_, filtros, 1, nullptr, false);
+}
+
 void App::abrirDialogoMusica() {
   if (dialogoAbierto_) return;
   dialogoAbierto_ = true;
-  static const SDL_DialogFileFilter filtros[] = {{u8"Canciones MP3", "mp3"}};
+  static SDL_DialogFileFilter filtros[1];
+  filtros[0] = {T("Canciones MP3"), "mp3"};
   SDL_ShowOpenFileDialog(
       [](void* yo, const char* const* lista, int) {
         auto* app = static_cast<App*>(yo);
@@ -506,12 +532,19 @@ void App::procesarEventos() {
     soltados.insert(soltados.end(), pendientes_.begin(), pendientes_.end());
     pendientes_.clear();
     canciones.swap(pendientesMusica_);
+    for (const auto& p : pendientesPortada_) ponerPortada(idPortadaPendiente_, p);
+    pendientesPortada_.clear();
   }
   for (auto it = soltados.begin(); it != soltados.end();) {  // los .mp3 soltados van a la música
     std::string e = it->extension().u8string();
     std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     if (e == ".mp3") {
       canciones.push_back(*it);
+      it = soltados.erase(it);
+    } else if (e == ".png" || e == ".jpg" || e == ".jpeg") {  // imagen soltada: portada del juego elegido
+      std::string id = !vistaBib_.conFoco.empty() ? vistaBib_.conFoco : vistaBib_.seleccionado;
+      if (modo_ == Modo::Biblioteca && !id.empty()) ponerPortada(id, *it);
+      else vistaBib_.avisar(T("Selecciona un juego y vuelve a soltar la imagen para usarla de portada."), ImGui::GetTime());
       it = soltados.erase(it);
     } else {
       ++it;
@@ -520,7 +553,7 @@ void App::procesarEventos() {
   if (!canciones.empty()) agregarMusica(canciones);
   if (!soltados.empty()) {
     if (modo_ != Modo::Biblioteca) {
-      vistaBib_.avisar("Vuelve a la biblioteca para agregar juegos.", ImGui::GetTime());
+      vistaBib_.avisar(T("Vuelve a la biblioteca para agregar juegos."), ImGui::GetTime());
     } else {
       agregarArchivos(soltados);
     }
@@ -631,8 +664,18 @@ void App::dibujar() {
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
       else if (a.tipo == AccionBiblioteca::JuegosGratis) {
         SDL_OpenURL("https://hh.gbdev.io/");
-        vistaBib_.avisar("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí.",
+        vistaBib_.avisar(T("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí."),
                          ImGui::GetTime());
+      } else if (a.tipo == AccionBiblioteca::CambiarIdioma) {
+        fijarIdioma(idiomaActual() == Idioma::ES ? Idioma::EN : Idioma::ES);
+        ajustes_.idioma = codigoDeIdioma(idiomaActual());
+        guardarAjustes(datos_, ajustes_);
+        tema_.sonar("elegir");
+      } else if (a.tipo == AccionBiblioteca::PonerPortada) {
+        abrirDialogoPortada(a.id);
+      } else if (a.tipo == AccionBiblioteca::QuitarPortada) {
+        if (const Juego* j = bib_->buscar(a.id)) tema_.olvidarPortada(bib_->rutaPortada(*j));
+        bib_->quitarPortada(a.id);
       } else if (a.tipo == AccionBiblioteca::ElegirFondo) {
         tema_.elegirFondo(a.id);
         ajustes_.fondo = tema_.nombreFondo();
@@ -642,7 +685,7 @@ void App::dibujar() {
       else if (a.tipo == AccionBiblioteca::Eliminar) {
         std::string t = bib_->buscar(a.id) ? bib_->buscar(a.id)->titulo : "";
         bib_->eliminar(a.id);
-        vistaBib_.avisar("Se quitó " + t + " de la biblioteca.", ImGui::GetTime());
+        vistaBib_.avisar(Tm(u8"Se quitó " + t + " de la biblioteca."), ImGui::GetTime());
       }
       break;
     }
@@ -670,6 +713,7 @@ void App::dibujar() {
       bool pcAntes = ajustes_.pantallaCompleta;
       bool cerrar = dibujarAjustes(ajustes_, vistaAjustes_, tema_);
       if (volumenAntes != ajustes_.volumen) aplicarVolumen();
+      if (ajustes_.idioma != codigoDeIdioma(idiomaActual())) fijarIdioma(idiomaDeCodigo(ajustes_.idioma));
       if (pcAntes != ajustes_.pantallaCompleta) aplicarPantallaCompleta();
       if (cerrar) {
         guardarAjustes(datos_, ajustes_);

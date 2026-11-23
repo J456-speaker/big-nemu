@@ -53,7 +53,8 @@ void textoEnCaja(ImDrawList* dl, const char* t, ImVec2 a, float ancho, int maxLi
   }
 }
 
-void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool seleccionada, Tema& tema, float dpi) {
+void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool seleccionada, Tema& tema, float dpi,
+                    SDL_Texture* portada) {
   const ColoresTema& c = tema.config().colores;
   SDL_Texture* marco = tema.imagen(seleccionada ? "tarjeta-seleccionada" : "tarjeta");
   if (!marco && seleccionada) marco = tema.imagen("tarjeta");
@@ -68,7 +69,9 @@ void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool sel
 
   float pad = 12 * dpi;
   ImVec2 ia(a.x + pad, a.y + pad), ib(b.x - pad, a.y + (b.y - a.y) * 0.62f);
-  if (SDL_Texture* icono = tema.imagen(imagenConsola(j.consola))) {
+  if (portada) {
+    dibujarContenido(dl, portada, ia, ib);
+  } else if (SDL_Texture* icono = tema.imagen(imagenConsola(j.consola))) {
     dibujarContenido(dl, icono, ia, ib);
   } else {
     dl->AddRectFilled(ia, ib, colorIm(colorConsola(j.consola)), r * 0.7f);
@@ -90,16 +93,16 @@ void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool sel
 namespace {
 void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, float dpi) {
   ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.2f);
-  ImGui::TextUnformatted("Música");
+  ImGui::TextUnformatted(T("Música"));
   ImGui::PopFont();
   ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
   if (m.canciones.empty()) {
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 320 * dpi);
-    ImGui::TextUnformatted("Agrega tus canciones .mp3 para escucharlas mientras eliges juego. "
-                           "También puedes arrastrarlas a la ventana.");
+    ImGui::TextUnformatted(T("Agrega tus canciones .mp3 para escucharlas mientras eliges juego. "
+                             "También puedes arrastrarlas a la ventana."));
     ImGui::PopTextWrapPos();
   } else {
-    ImGui::Text("%s %s", m.sonando ? "Sonando:" : "En pausa:", m.actual.c_str());
+    ImGui::Text("%s %s", m.sonando ? T("Sonando:") : T("En pausa:"), m.actual.c_str());
   }
   ImGui::PopStyleColor();
   ImGui::Spacing();
@@ -107,26 +110,26 @@ void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, f
   if (!m.canciones.empty()) {
     float b = (ancho - ImGui::GetStyle().ItemSpacing.x) / 2;
     ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-    if (ImGui::Button(m.sonando ? "Pausar" : "Reproducir", ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaPausar;
+    if (ImGui::Button(m.sonando ? T("Pausar") : T("Reproducir"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaPausar;
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::Button("Siguiente", ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
+    if (ImGui::Button(T("Siguiente"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
     ImGui::SetNextItemWidth(ancho);
-    if (ImGui::SliderInt("##volmus", &m.volumen, 0, 100, "Volumen %d%%")) accion.tipo = AccionBiblioteca::MusicaVolumen;
+    if (ImGui::SliderInt("##volmus", &m.volumen, 0, 100, T("Volumen %d%%"))) accion.tipo = AccionBiblioteca::MusicaVolumen;
     ImGui::Spacing();
     ImGui::BeginChild("##canciones", ImVec2(ancho, std::min(260 * dpi, m.canciones.size() * ImGui::GetTextLineHeightWithSpacing() + 8 * dpi)));
     for (const auto& s : m.canciones) {
       ImGui::PushID(s.c_str());
-      float quitar = ImGui::CalcTextSize("Quitar").x + ImGui::GetStyle().FramePadding.x * 2;
+      float quitar = ImGui::CalcTextSize(T("Quitar")).x + ImGui::GetStyle().FramePadding.x * 2;
       if (ImGui::Selectable(s.c_str(), s == m.actual, 0, ImVec2(ancho - quitar - 16 * dpi, 0)))
         accion = {AccionBiblioteca::MusicaElegir, s};
       ImGui::SameLine(ancho - quitar - 8 * dpi);
-      if (ImGui::SmallButton("Quitar")) accion = {AccionBiblioteca::MusicaQuitar, s};
+      if (ImGui::SmallButton(T("Quitar"))) accion = {AccionBiblioteca::MusicaQuitar, s};
       ImGui::PopID();
     }
     ImGui::EndChild();
   }
-  if (ImGui::Button("Agregar canciones (.mp3)", ImVec2(ancho, 0))) accion.tipo = AccionBiblioteca::AgregarMusica;
+  if (ImGui::Button(T("Agregar canciones (.mp3)"), ImVec2(ancho, 0))) accion.tipo = AccionBiblioteca::AgregarMusica;
 }
 }  // namespace
 
@@ -173,52 +176,57 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   } else {
     ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.8f);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (altoBarra - ImGui::GetFontSize()) / 2);
-    ImGui::TextUnformatted("Mis juegos");
+    ImGui::TextUnformatted(T("Mis juegos"));
     ImGui::PopFont();
   }
   float finLogo = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
 
-  float anchoBotones = 150 * dpi;  // "Agregar juegos"
-  float anchoAjustes = 104 * dpi;
-  float anchoFondo = 96 * dpi;
-  float anchoMusica = 96 * dpi;
+  // Cada botón mide lo que necesite su texto en el idioma actual (con un mínimo)
+  auto anchoPara = [&](const char* s, float minimo) {
+    return std::max(minimo * dpi, ImGui::CalcTextSize(s).x + ImGui::GetStyle().FramePadding.x * 2 + 8 * dpi);
+  };
+  float anchoBotones = anchoPara(T("Agregar juegos"), 120);
+  float anchoAjustes = anchoPara(T("Ajustes"), 90);
+  float anchoFondo = anchoPara(T("Fondo"), 80);
+  float anchoMusica = anchoPara(T("Música"), 80);
+  float anchoIdioma = 52 * dpi;
   bool hayFondos = tema.cantidadFondos() > 1;
   float anchoBuscar = 240 * dpi;
-  float anchoOrden = 130 * dpi;
+  float anchoOrden = 122 * dpi;
   float derecha = ImGui::GetWindowContentRegionMax().x;
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
   float x = derecha - (anchoBuscar + anchoOrden + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
                        (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
-                       ImGui::GetStyle().ItemSpacing.x);
+                       anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x);
   float minimo = finLogo + 24 * dpi;
   if (x < minimo) {  // ventana angosta: el buscador cede espacio
-    anchoBuscar = std::max(120 * dpi, anchoBuscar - (minimo - x));
+    anchoBuscar = std::max(100 * dpi, anchoBuscar - (minimo - x));
     x = minimo;
   }
   ImGui::SetCursorPos(ImVec2(x, y));
   ImGui::SetNextItemWidth(anchoBuscar);
-  ImGui::InputTextWithHint("##buscar", "Buscar...", e.filtro, sizeof e.filtro);
+  ImGui::InputTextWithHint("##buscar", T("Buscar..."), e.filtro, sizeof e.filtro);
   ImGui::SameLine();
   ImGui::SetNextItemWidth(anchoOrden);
-  const char* ordenes[] = {"Recientes", "A - Z"};
+  const char* ordenes[] = {T("Recientes"), "A - Z"};
   int orden = e.orden == Orden::Recientes ? 0 : 1;
   if (ImGui::Combo("##orden", &orden, ordenes, 2)) e.orden = orden == 0 ? Orden::Recientes : Orden::Nombre;
   ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button("Agregar juegos", ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
+  if (ImGui::Button(T("Agregar juegos"), ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
   ImGui::PopStyleColor();
   ImGui::SameLine();
-  if (ImGui::Button("Música", ImVec2(anchoMusica, 0))) ImGui::OpenPopup("##musica");
+  if (ImGui::Button(T("Música"), ImVec2(anchoMusica, 0))) ImGui::OpenPopup("##musica");
   if (ImGui::BeginPopup("##musica")) {
     menuMusica(musica, accion, c, dpi);
     ImGui::EndPopup();
   }
   ImGui::SameLine();
   if (hayFondos) {
-    if (ImGui::Button("Fondo", ImVec2(anchoFondo, 0))) ImGui::OpenPopup("##fondos");
+    if (ImGui::Button(T("Fondo"), ImVec2(anchoFondo, 0))) ImGui::OpenPopup("##fondos");
     if (ImGui::BeginPopup("##fondos")) {
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextUnformatted("Elige un fondo");
+      ImGui::TextUnformatted(T("Elige un fondo"));
       ImGui::PopStyleColor();
       ImGui::Separator();
       std::string actual = tema.nombreFondo();
@@ -230,16 +238,20 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     }
     ImGui::SameLine();
   }
-  if (ImGui::Button("Ajustes", ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
+  if (ImGui::Button(idiomaActual() == Idioma::ES ? "ES##idioma" : "EN##idioma", ImVec2(anchoIdioma, 0)))
+    accion.tipo = AccionBiblioteca::CambiarIdioma;
+  if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cambiar idioma"));
+  ImGui::SameLine();
+  if (ImGui::Button(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
 
   // ---- Rejilla de juegos ----
   auto juegos = bib.listar(e.filtro, e.orden);
   if (juegos.empty()) {
-    const char* lineas[2] = {"Ningún juego coincide con la búsqueda.", ""};
+    const char* lineas[2] = {T("Ningún juego coincide con la búsqueda."), ""};
     if (!e.filtro[0]) {
-      lineas[0] = "Todavía no tienes juegos.";
-      lineas[1] = "Arrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».";
+      lineas[0] = T("Todavía no tienes juegos.");
+      lineas[1] = T("Arrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».");
     }
     ImVec2 area = ImGui::GetContentRegionAvail();
     ImGui::SetCursorPosY(std::max(0.f, area.y / 2 - ImGui::GetTextLineHeightWithSpacing()));
@@ -253,7 +265,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::Spacing();
       float bw = 300 * dpi;
       ImGui::SetCursorPosX(std::max(0.f, (area.x - bw) / 2));
-      if (ImGui::Button("Descargar juegos gratis", ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
+      if (ImGui::Button(T("Descargar juegos gratis"), ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     }
   } else {
     float tw = kTarjetaAncho * dpi, th = kTarjetaAlto * dpi, gap = 18 * dpi;
@@ -262,6 +274,8 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     float margen = std::max(0.f, (disponible - (columnas * tw + (columnas - 1) * gap)) / 2);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     std::string focoAhora;
+    std::string idBoton, idBotonRespaldo;
+    ImVec2 posBoton, posBotonRespaldo;
     for (size_t i = 0; i < juegos.size(); ++i) {
       const Juego& j = juegos[i];
       int col = (int)(i % columnas);
@@ -269,6 +283,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       else ImGui::SameLine(0, gap);
       ImGui::PushID(j.id.c_str());
       ImVec2 a = ImGui::GetCursorScreenPos();
+      ImGui::SetNextItemAllowOverlap();  // el botón "Portada" va encima de la tarjeta
       bool pulsado = ImGui::InvisibleButton("##t", ImVec2(tw, th), ImGuiButtonFlags_EnableNav);
       // La tarjeta elegida (o la primera) recibe el foco al entrar con teclado o control.
       if (e.enfocarTarjeta && (e.seleccionado.empty() ? i == 0 : e.seleccionado == j.id)) {
@@ -286,9 +301,14 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       if (ImGui::IsItemFocused() &&
           (ImGui::IsKeyPressed(ImGuiKey_Delete) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp)))
         e.confirmarEliminar = j.id;
+      if (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceLeft))
+        accion = {AccionBiblioteca::PonerPortada, j.id};
+      bool tienePortada = !bib.rutaPortada(j).empty();
       if (ImGui::BeginPopupContextItem("##menu")) {
-        if (ImGui::MenuItem("Jugar")) accion = {AccionBiblioteca::Jugar, j.id};
-        if (ImGui::MenuItem("Eliminar")) e.confirmarEliminar = j.id;
+        if (ImGui::MenuItem(T("Jugar"))) accion = {AccionBiblioteca::Jugar, j.id};
+        if (ImGui::MenuItem(T("Poner portada..."))) accion = {AccionBiblioteca::PonerPortada, j.id};
+        if (tienePortada && ImGui::MenuItem(T("Quitar portada"))) accion = {AccionBiblioteca::QuitarPortada, j.id};
+        if (ImGui::MenuItem(T("Eliminar"))) e.confirmarEliminar = j.id;
         ImGui::EndPopup();
       }
       bool sel = encima || foco || e.seleccionado == j.id;
@@ -298,22 +318,48 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
         a = ImVec2(a.x - s, a.y - s);
         b = ImVec2(b.x + s, b.y + s);
       }
-      dibujarTarjeta(dl, j, a, b, sel, tema, dpi);
+      dibujarTarjeta(dl, j, a, b, sel, tema, dpi, tienePortada ? tema.portada(bib.rutaPortada(j)) : nullptr);
       ImGui::PopID();
+      // Tarjeta que mostrará el botón "Portada": la que está bajo el mouse; si no, la elegida
+      ImVec2 a0 = ImGui::GetItemRectMin();
+      if (ImGui::IsMouseHoveringRect(a0, ImVec2(a0.x + tw, a0.y + th), false)) {
+        idBoton = j.id;
+        posBoton = ImVec2(a0.x + tw, a0.y);
+      } else if (idBoton.empty() && (foco || e.seleccionado == j.id)) {
+        idBotonRespaldo = j.id;
+        posBotonRespaldo = ImVec2(a0.x + tw, a0.y);
+      }
+    }
+    if (idBoton.empty()) {
+      idBoton = idBotonRespaldo;
+      posBoton = posBotonRespaldo;
+    }
+    if (!idBoton.empty()) {  // botón "Portada" en la esquina de la tarjeta
+      const char* etiqueta = T("Portada");
+      ImVec2 ts = ImGui::CalcTextSize(etiqueta);
+      float bw = ts.x + 16 * dpi;
+      ImGui::SetCursorScreenPos(ImVec2(posBoton.x - bw - 8 * dpi, posBoton.y + 8 * dpi));
+      ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * dpi, 3 * dpi));
+      ImGui::PushStyleColor(ImGuiCol_Button, colorVec((c.panel & 0xFFFFFF00) | 0xD0));
+      ImGui::PushID(idBoton.c_str());
+      if (ImGui::Button(etiqueta, ImVec2(bw, 0))) accion = {AccionBiblioteca::PonerPortada, idBoton};
+      ImGui::PopID();
+      ImGui::PopStyleColor();
+      ImGui::PopStyleVar();
     }
     if (!focoAhora.empty() && focoAhora != e.conFoco && ImGui::GetIO().NavVisible) tema.sonar("mover");
     e.conFoco = focoAhora;
   }
   // ---- Botón fijo abajo a la derecha: juegos homebrew gratis ----
   {
-    const char* t = "Juegos gratis";
+    const char* t = T("Juegos gratis");
     ImVec2 ts = ImGui::CalcTextSize(t);
     float bw = ts.x + ImGui::GetStyle().FramePadding.x * 2 + 8 * dpi;
     ImGui::SetCursorScreenPos(ImVec2(vp->Pos.x + vp->Size.x - bw - 20 * dpi,
                                      vp->Pos.y + vp->Size.y - ImGui::GetFrameHeight() - 20 * dpi));
     if (ImGui::Button(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     if (ImGui::IsItemHovered())
-      ImGui::SetTooltip("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA.");
+      ImGui::SetTooltip(T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
   }
 
   // ---- Mensaje temporal ----
@@ -328,26 +374,26 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   }
 
   // ---- Confirmar eliminación ----
-  if (!e.confirmarEliminar.empty()) ImGui::OpenPopup("Quitar juego");
+  if (!e.confirmarEliminar.empty()) ImGui::OpenPopup(T("Quitar juego"));
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-  if (ImGui::BeginPopupModal("Quitar juego", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+  if (ImGui::BeginPopupModal(T("Quitar juego"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
     const Juego* j = bib.buscar(e.confirmarEliminar);
     if (!j) {
       e.confirmarEliminar.clear();
       ImGui::CloseCurrentPopup();
     } else {
-      ImGui::Text("¿Quitar %s de la biblioteca?", j->titulo.c_str());
+      ImGui::Text(T("¿Quitar %s de la biblioteca?"), j->titulo.c_str());
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextUnformatted("Tus partidas guardadas se conservan.");
+      ImGui::TextUnformatted(T("Tus partidas guardadas se conservan."));
       ImGui::PopStyleColor();
       ImGui::Spacing();
-      if (ImGui::Button("Quitar", ImVec2(140 * dpi, 0))) {
+      if (ImGui::Button(T("Quitar"), ImVec2(140 * dpi, 0))) {
         accion = {AccionBiblioteca::Eliminar, j->id};
         e.confirmarEliminar.clear();
         ImGui::CloseCurrentPopup();
       }
       ImGui::SameLine();
-      if (ImGui::Button("Cancelar", ImVec2(140 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
+      if (ImGui::Button(T("Cancelar"), ImVec2(140 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
           ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight)) {
         e.confirmarEliminar.clear();
         ImGui::CloseCurrentPopup();

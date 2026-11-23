@@ -26,7 +26,7 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
 
   float ancho = tam.x - 2 * ImGui::GetStyle().WindowPadding.x;
   ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.4f);
-  ImGui::TextUnformatted("Pausa");
+  ImGui::TextUnformatted(T("Pausa"));
   ImGui::PopFont();
   ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
   ImGui::PushTextWrapPos(0);
@@ -37,30 +37,30 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
 
   ImVec2 boton(ancho, 0);
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button("Continuar", boton)) accion = AccionPausa::Continuar;
+  if (ImGui::Button(T("Continuar"), boton)) accion = AccionPausa::Continuar;
   ImGui::PopStyleColor();
   if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere(-1);
 
   ImGui::Spacing();
-  ImGui::TextUnformatted("Espacio de guardado");
+  ImGui::TextUnformatted(T("Espacio de guardado"));
   float g = ImGui::GetStyle().ItemSpacing.x;
   float w = (ancho - 3 * g) / 4;
   for (int i = 1; i <= 4; ++i) {
     if (i > 1) ImGui::SameLine();
     char etiqueta[32];
-    snprintf(etiqueta, sizeof etiqueta, "%d%s##esp%d", i, ocupado[i - 1] ? "" : " (vacío)", i);
+    snprintf(etiqueta, sizeof etiqueta, "%d%s##esp%d", i, ocupado[i - 1] ? "" : T(" (vacío)"), i);
     bool activo = espacio == i;
     if (activo) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
     if (ImGui::Button(etiqueta, ImVec2(w, 0))) espacio = i;
     if (activo) ImGui::PopStyleColor();
   }
-  if (ImGui::Button("Guardar estado", boton)) accion = AccionPausa::Guardar;
+  if (ImGui::Button(T("Guardar estado"), boton)) accion = AccionPausa::Guardar;
   ImGui::BeginDisabled(!ocupado[espacio - 1]);
-  if (ImGui::Button("Cargar estado", boton)) accion = AccionPausa::Cargar;
+  if (ImGui::Button(T("Cargar estado"), boton)) accion = AccionPausa::Cargar;
   ImGui::EndDisabled();
   ImGui::Spacing();
-  if (ImGui::Button("Reiniciar", boton)) accion = AccionPausa::Reiniciar;
-  if (ImGui::Button("Volver a la biblioteca", boton)) accion = AccionPausa::Salir;
+  if (ImGui::Button(T("Reiniciar"), boton)) accion = AccionPausa::Reiniciar;
+  if (ImGui::Button(T("Volver a la biblioteca"), boton)) accion = AccionPausa::Salir;
   ImGui::End();
   return accion;
 }

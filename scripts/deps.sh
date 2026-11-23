@@ -20,5 +20,5 @@ if [ ! -d roms ]; then
   cp /tmp/gba-tests/ppu/hello.gba /tmp/gba-tests/save/sram.gba /tmp/gb-test-roms/cpu_instrs/cpu_instrs.gb roms/
 fi
 # Juegos y audio de prueba propios (tono.gb emite un tono; tono.mp3 dura 2 s)
-cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 roms/
+cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 ../tests/fixtures/portada.png ../tests/fixtures/portada.jpg roms/
 echo "dependencias listas"

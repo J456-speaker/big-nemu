@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,10 @@ class Biblioteca {
   std::filesystem::path rutaRom(const Juego&) const;
   std::filesystem::path rutaPartida(const Juego&) const;
   std::filesystem::path rutaEstado(const Juego&, int espacio) const;
+  // Portadas (Datos/Portadas/<id>.png o .jpg)
+  ResultadoAgregar ponerPortada(const std::string& id, const std::filesystem::path& imagen);
+  void quitarPortada(const std::string& id);
+  std::filesystem::path rutaPortada(const Juego&) const;  // vacía si no tiene
   const std::filesystem::path& carpetaDatos() const { return datos_; }
   // Prueba real de escritura en la carpeta de datos.
   bool sePuedeEscribir() const;
@@ -38,4 +43,5 @@ class Biblioteca {
   void guardar() const;
   std::filesystem::path datos_;
   std::vector<Juego> juegos_;
+  std::map<std::string, std::filesystem::path> portadas_;  // id -> archivo
 };

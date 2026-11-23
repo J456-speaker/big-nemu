@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "core/Idioma.h"
 #include "library/Biblioteca.h"
 #include "settings/Ajustes.h"
 #include "ui/Tema.h"
@@ -11,7 +12,7 @@
 struct AccionBiblioteca {
   enum Tipo {
     Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo,
-    JuegosGratis, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
+    JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
   } tipo = Nada;
   std::string id;
 };

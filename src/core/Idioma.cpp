@@ -1,0 +1,218 @@
+#include "core/Idioma.h"
+
+#include <cstring>
+#include <string>
+#include <unordered_map>
+
+namespace {
+
+Idioma gIdioma = Idioma::ES;
+
+// Español -> inglés. La clave es el texto exacto que aparece en el código.
+const std::unordered_map<std::string, const char*>& tabla() {
+  static const std::unordered_map<std::string, const char*> t = {
+      // Biblioteca
+      {"Mis juegos", "My games"},
+      {"Buscar...", "Search..."},
+      {"Recientes", "Recent"},
+      {"A - Z", "A - Z"},
+      {"Agregar juegos", "Add games"},
+      {"Música", "Music"},
+      {"Fondo", "Background"},
+      {"Ajustes", "Settings"},
+      {"Elige un fondo", "Choose a background"},
+      {"Jugar", "Play"},
+      {"Eliminar", "Remove"},
+      {"Portada", "Cover"},
+      {"Poner portada...", "Set cover..."},
+      {"Quitar portada", "Remove cover"},
+      {"Quitar juego", "Remove game"},
+      {"Quitar", "Remove"},
+      {"Cancelar", "Cancel"},
+      {"¿Quitar %s de la biblioteca?", "Remove %s from the library?"},
+      {"Tus partidas guardadas se conservan.", "Your saved games are kept."},
+      {"Ningún juego coincide con la búsqueda.", "No game matches your search."},
+      {"Todavía no tienes juegos.", "You don't have any games yet."},
+      {"Arrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».",
+       "Drag .gba, .gb or .gbc files here or use \"Add games\"."},
+      {"Descargar juegos gratis", "Download free games"},
+      {"Juegos gratis", "Free games"},
+      {"Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA.",
+       "Opens Homebrew Hub: free, legal fan-made games for GB, GBC and GBA."},
+      {"Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí.",
+       "Opening Homebrew Hub in your browser. Download a game and drag it here."},
+      {"Vuelve a la biblioteca para agregar juegos.", "Go back to the library to add games."},
+      {"Juegos de GBA, GB y GBC", "GBA, GB and GBC games"},
+      {"Imágenes PNG o JPG", "PNG or JPG images"},
+      {"Idioma", "Language"},
+      {"Selecciona un juego y vuelve a soltar la imagen para usarla de portada.",
+       "Select a game and drop the image again to use it as its cover."},
+      {"Cambiar idioma", "Change language"},
+      // Música
+      {"Agrega tus canciones .mp3 para escucharlas mientras eliges juego. "
+       "También puedes arrastrarlas a la ventana.",
+       "Add your .mp3 songs to listen while you pick a game. You can also drag them into the window."},
+      {"Sonando:", "Playing:"},
+      {"En pausa:", "Paused:"},
+      {"Pausar", "Pause"},
+      {"Reproducir", "Play"},
+      {"Siguiente", "Next"},
+      {"Volumen %d%%", "Volume %d%%"},
+      {"Agregar canciones (.mp3)", "Add songs (.mp3)"},
+      {"Canciones MP3", "MP3 songs"},
+      // Pausa
+      {"Pausa", "Paused"},
+      {"Continuar", "Continue"},
+      {"Espacio de guardado", "Save slot"},
+      {" (vacío)", " (empty)"},
+      {"Guardar estado", "Save state"},
+      {"Cargar estado", "Load state"},
+      {"Reiniciar", "Restart"},
+      {"Volver a la biblioteca", "Back to library"},
+      // Ajustes
+      {"General", "General"},
+      {"Controles", "Controls"},
+      {"Acerca de", "About"},
+      {"Volumen", "Volume"},
+      {"Tamaño de la pantalla de juego", "Game screen size"},
+      {"Ajustar a la ventana", "Fit to window"},
+      {"Pantalla completa (F11)", "Fullscreen (F11)"},
+      {"Suavizar la imagen del juego", "Smooth the game image"},
+      {"Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego.",
+       "While playing: Esc opens the pause menu and holding the space bar fast-forwards the game."},
+      {"Botón", "Button"},
+      {"Teclado", "Keyboard"},
+      {"Control", "Controller"},
+      {"Presiona una tecla...", "Press a key..."},
+      {"Presiona un botón...", "Press a button..."},
+      {"Restaurar predeterminados", "Restore defaults"},
+      {"Listo", "Done"},
+      {"Arriba", "Up"},
+      {"Abajo", "Down"},
+      {"Izquierda", "Left"},
+      {"Derecha", "Right"},
+      {"A (abajo)", "A (bottom)"},
+      {"B (derecha)", "B (right)"},
+      {"X (izquierda)", "X (left)"},
+      {"Y (arriba)", "Y (top)"},
+      {"Cruceta arriba", "D-pad up"},
+      {"Cruceta abajo", "D-pad down"},
+      {"Cruceta izquierda", "D-pad left"},
+      {"Cruceta derecha", "D-pad right"},
+      {"Stick izquierdo", "Left stick"},
+      {"Stick derecho", "Right stick"},
+      {"Otro botón", "Other button"},
+      // Acerca de
+      {"Programa", "Program"},
+      {"Versión", "Version"},
+      {"Núcleo de emulación", "Emulation core"},
+      {"Consolas", "Consoles"},
+      {"Formatos", "Formats"},
+      {"Sistema", "System"},
+      {"Interfaz", "Interface"},
+      {"Compilado", "Built"},
+      {"Game Boy, Game Boy Color y Game Boy Advance", "Game Boy, Game Boy Color and Game Boy Advance"},
+      {".gba, .gb, .gbc y .zip", ".gba, .gb, .gbc and .zip"},
+      {"Incluido en mGBA (no hace falta el de Nintendo)", "Included in mGBA (Nintendo's is not needed)"},
+      {"Tus juegos y partidas se guardan en:", "Your games and saves are stored in:"},
+      {"Abrir carpeta de datos", "Open data folder"},
+      {"Sitio de mGBA", "mGBA website"},
+      {"La emulación es obra de mGBA, de Vicki Pfau (endrift) y colaboradores, con licencia "
+       "MPL 2.0. También usa SDL, Dear ImGui, miniz, dr_mp3, nlohmann/json y stb_image. "
+       "El arte, los fondos y los sonidos son originales. Licencias completas en LICENCIAS.txt.",
+       "Emulation is the work of mGBA, by Vicki Pfau (endrift) and contributors, licensed under "
+       "MPL 2.0. It also uses SDL, Dear ImGui, miniz, dr_mp3, nlohmann/json and stb_image. "
+       "The art, backgrounds and sounds are original. Full licenses in LICENCIAS.txt."},
+      // Mensajes del núcleo
+      {"No se pudo abrir el archivo.", "The file could not be opened."},
+      {"El .zip no contiene ningún juego de GBA, GB o GBC.", "The .zip has no GBA, GB or GBC game."},
+      {"Este archivo no parece ser un juego de GBA, GB o GBC.", "This file doesn't look like a GBA, GB or GBC game."},
+      {"El archivo es demasiado grande para ser un juego.", "The file is too big to be a game."},
+      {"Ese juego ya está en tu biblioteca.", "That game is already in your library."},
+      {"No se pudo copiar el juego a la carpeta Datos.", "The game could not be copied to the Datos folder."},
+      {"mGBA no pudo abrir este juego.", "mGBA could not open this game."},
+      {"No se pudo crear el archivo de partida en la carpeta Datos.",
+       "The save file could not be created in the Datos folder."},
+      {"Ese archivo no es un .mp3 que se pueda reproducir.", "That file is not a playable .mp3."},
+      {"No se pudo copiar la canción a la carpeta Datos.", "The song could not be copied to the Datos folder."},
+      {"Portada guardada.", "Cover saved."},
+      {"Esa imagen no se puede usar. Elige un archivo PNG o JPG.", "That image can't be used. Choose a PNG or JPG file."},
+      {"No se pudo guardar la portada en la carpeta Datos.", "The cover could not be saved in the Datos folder."},
+      // Avisos de la app
+      {"No se puede guardar en la carpeta del programa, así que tus partidas no se guardarían.\n\n"
+       "Mueve la carpeta del emulador a Documentos o al Escritorio y vuelve a abrirlo.",
+       "The program can't save in its folder, so your games would not be saved.\n\n"
+       "Move the emulator folder to Documents or the Desktop and open it again."},
+      {"Parece que abriste el programa desde dentro del .zip.\n\n"
+       "Así no se guardan tus juegos ni tus partidas. Haz clic derecho en el .zip, "
+       "elige \"Extraer todo\" y abre el programa desde la carpeta extraída.",
+       "It looks like you opened the program from inside the .zip.\n\n"
+       "That way your games and saves are not kept. Right-click the .zip, choose "
+       "\"Extract All\" and open the program from the extracted folder."},
+  };
+  return t;
+}
+
+// Prefijos de mensajes con un dato variable al final.
+const std::pair<const char*, const char*> kPrefijos[] = {
+    {"Agregado: ", "Added: "},
+    {"Canción agregada: ", "Song added: "},
+    {"Se quitó ", "Removed "},
+};
+
+}  // namespace
+
+void fijarIdioma(Idioma i) { gIdioma = i; }
+Idioma idiomaActual() { return gIdioma; }
+Idioma idiomaDeCodigo(const std::string& c) { return c == "en" ? Idioma::EN : Idioma::ES; }
+const char* codigoDeIdioma(Idioma i) { return i == Idioma::EN ? "en" : "es"; }
+
+const char* T(const char* es) {
+  if (gIdioma == Idioma::ES || !es) return es;
+  auto it = tabla().find(es);
+  return it == tabla().end() ? es : it->second;
+}
+
+std::string Tm(const std::string& es) {
+  if (gIdioma == Idioma::ES) return es;
+  auto it = tabla().find(es);
+  if (it != tabla().end()) return it->second;
+  for (const auto& [p, en] : kPrefijos) {
+    size_t n = std::strlen(p);
+    if (es.compare(0, n, p) == 0) {
+      std::string resto = es.substr(n);
+      const std::string suf = " de la biblioteca.";
+      if (resto.size() > suf.size() && resto.compare(resto.size() - suf.size(), suf.size(), suf) == 0)
+        resto = resto.substr(0, resto.size() - suf.size()) + " from the library.";
+      return en + resto;
+    }
+  }
+  return es;
+}
+
+std::string resumenJuegos(int ok, int ya, int malos) {
+  std::string m;
+  if (gIdioma == Idioma::EN) {
+    m = "Added " + std::to_string(ok) + (ok == 1 ? " game" : " games");
+    if (ya) m += ", " + std::to_string(ya) + " already there";
+    if (malos) m += ", " + std::to_string(malos) + (malos == 1 ? " was not a game" : " were not games");
+  } else {
+    m = std::string(ok == 1 ? "Se agregó " : "Se agregaron ") + std::to_string(ok) + (ok == 1 ? " juego" : " juegos");
+    if (ya) m += ", " + std::to_string(ya) + (ya == 1 ? " ya estaba" : " ya estaban");
+    if (malos) m += ", " + std::to_string(malos) + (malos == 1 ? " no era un juego" : " no eran juegos");
+  }
+  return m;
+}
+
+std::string resumenCanciones(int ok, int malas) {
+  std::string m;
+  if (gIdioma == Idioma::EN) {
+    m = "Added " + std::to_string(ok) + (ok == 1 ? " song" : " songs");
+    if (malas) m += ", " + std::to_string(malas) + (malas == 1 ? " was not an .mp3" : " were not .mp3");
+  } else {
+    m = std::string(ok == 1 ? "Se agregó " : "Se agregaron ") + std::to_string(ok) +
+        (ok == 1 ? " canción" : " canciones");
+    if (malas) m += ", " + std::to_string(malas) + (malas == 1 ? " no era .mp3" : " no eran .mp3");
+  }
+  return m;
+}

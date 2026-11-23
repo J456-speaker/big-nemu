@@ -27,6 +27,9 @@ class Tema {
   void sonar(const std::string& nombre);
   void volumenSonidos(float v) { volumen_ = v; }
   float escalaDpi() const { return dpi_; }
+  // Portadas de juegos (PNG/JPG), cargadas la primera vez que se piden.
+  SDL_Texture* portada(const std::filesystem::path& ruta);
+  void olvidarPortada(const std::filesystem::path& ruta);
 
  private:
   struct Sonido {
@@ -42,6 +45,8 @@ class Tema {
   SDL_AudioStream* streamSonido_ = nullptr;
   SDL_AudioSpec specStream_{};
   float volumen_ = 1.0f;
+  SDL_Renderer* renderer_ = nullptr;
+  std::map<std::string, SDL_Texture*> portadas_;
   float dpi_ = 1.0f;
 };
 

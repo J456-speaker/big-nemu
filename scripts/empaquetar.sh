@@ -11,7 +11,7 @@ cp -r dist/Tema/. "$S/Tema/"
 mkdir -p "$S/Incluidos" && cp -r dist/Incluidos/. "$S/Incluidos/"
 # Textos con saltos de línea de Windows para el Bloc de notas
 for f in "$S"/*.txt "$S"/Tema/LEEME-ARTE.txt "$S"/Tema/tema.json; do sed -i 's/\r\{0,1\}$/\r/' "$f"; done
-rm -f dist/GameBoyUltraAdvance-v2.3.zip
-python3 scripts/zipear.py build-paquete "Game Boy Ultra Advance Emulator" dist/GameBoyUltraAdvance-v2.3.zip
+rm -f dist/GameBoyUltraAdvance-v2.4.zip
+python3 scripts/zipear.py build-paquete "Game Boy Ultra Advance Emulator" dist/GameBoyUltraAdvance-v2.4.zip
 python3 scripts/zipear.py "$S" Tema dist/Tema-NocheRetro.zip
-ls -la dist/GameBoyUltraAdvance-v2.3.zip
+ls -la dist/GameBoyUltraAdvance-v2.4.zip
