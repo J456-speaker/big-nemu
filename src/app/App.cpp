@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "audio/Musica.h"
+#include "core/Incluidos.h"
 #include "emu/Emulador.h"
 #include "emu/Ritmo.h"
 #include "version.h"
@@ -228,6 +229,11 @@ bool App::iniciar() {
 
   aplicarPantallaCompleta();
   aplicarVolumenMusica();
+  {
+    bool antes = ajustes_.incluidosAgregados;
+    agregarIncluidos(base_ / "Incluidos", *bib_, *musica_, ajustes_);  // juego y canción de fábrica
+    if (antes != ajustes_.incluidosAgregados) guardarAjustes(datos_, ajustes_);
+  }
   if (!musica_->canciones().empty()) {
     auto c = musica_->canciones();
     reproducir(std::find(c.begin(), c.end(), ajustes_.cancion) != c.end() ? ajustes_.cancion : c[0]);

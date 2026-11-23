@@ -15,7 +15,8 @@ struct Ajustes {
   std::string fondo;
   bool musicaActiva = true;
   int volumenMusica = 60;      // 0..100
-  std::string cancion;         // última canción (sin extensión)           // nombre del fondo elegido (sin extensión)
+  std::string cancion;         // última canción (sin extensión)
+  bool incluidosAgregados = false;  // ya se agregaron el juego y la canción de fábrica           // nombre del fondo elegido (sin extensión)
   std::map<std::string, int> teclas;          // botón -> SDL_Scancode
   std::map<std::string, int> botonesControl;  // botón -> SDL_GamepadButton
 };

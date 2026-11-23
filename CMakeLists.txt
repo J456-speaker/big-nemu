@@ -52,7 +52,9 @@ if(APPLE)
   # El arte va dentro de la app, en Contents/Resources/Tema
   add_custom_command(TARGET Emulador POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/dist/Tema
-            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Tema")
+            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Tema"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/dist/Incluidos
+            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Incluidos")
 endif()
 if(WIN32)
   set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "GameBoyUltraAdvance")

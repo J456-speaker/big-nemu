@@ -1,17 +1,17 @@
 #include <winver.h>
 1 ICON "icono.ico"
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 2,2,0,0
-PRODUCTVERSION 2,2,0,0
+FILEVERSION 2,3,0,0
+PRODUCTVERSION 2,3,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
     BLOCK "0C0A04B0"
     BEGIN
       VALUE "FileDescription", "Game Boy Ultra Advance Emulator"
-      VALUE "FileVersion", "2.2"
+      VALUE "FileVersion", "2.3"
       VALUE "ProductName", "Game Boy Ultra Advance Emulator"
-      VALUE "ProductVersion", "2.2"
+      VALUE "ProductVersion", "2.3"
       VALUE "OriginalFilename", "GameBoyUltraAdvance.exe"
     END
   END

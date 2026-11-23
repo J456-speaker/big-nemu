@@ -6,7 +6,7 @@ TEST_CASE("info: muestra versión, núcleo y consolas") {
   std::map<std::string, std::string> i;
   for (const auto& [k, v] : infoPrograma()) i[k] = v;
   CHECK(i["Programa"] == "Game Boy Ultra Advance Emulator");
-  CHECK(i["Versión"] == "2.2");
+  CHECK(i["Versión"] == "2.3");
   CHECK(i[u8"Núcleo de emulación"] == "mGBA 0.10.5");
   CHECK(i["Consolas"] == "Game Boy, Game Boy Color y Game Boy Advance");
   CHECK(i["Formatos"] == ".gba, .gb, .gbc y .zip");
