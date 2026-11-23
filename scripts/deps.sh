@@ -19,7 +19,6 @@ if [ ! -d roms ]; then
   git clone -q --depth 1 https://github.com/retrio/gb-test-roms /tmp/gb-test-roms
   cp /tmp/gba-tests/ppu/hello.gba /tmp/gba-tests/save/sram.gba /tmp/gb-test-roms/cpu_instrs/cpu_instrs.gb roms/
 fi
-if [ ! -f roms/tono.mp3 ]; then
-  ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=2" -ac 2 -ar 44100 -b:a 128k roms/tono.mp3
-fi
+# Juegos y audio de prueba propios (tono.gb emite un tono; tono.mp3 dura 2 s)
+cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 roms/
 echo "dependencias listas"

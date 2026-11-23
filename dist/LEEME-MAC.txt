@@ -1,0 +1,49 @@
+GAME BOY ULTRA ADVANCE EMULATOR PARA MAC
+========================================
+Versión 2.1 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
+
+CÓMO EMPEZAR
+1. Haz doble clic en el .zip para descomprimirlo.
+2. Arrastra "Game Boy Ultra Advance.app" a tu carpeta Aplicaciones.
+3. La primera vez, macOS lo va a bloquear porque la app no está firmada por Apple:
+   - Ábrela con doble clic. Aparece un aviso; toca "OK" o "Listo".
+   - Abre Ajustes del Sistema > Privacidad y seguridad. Baja hasta el final y toca
+     "Abrir de todas formas" junto al nombre de la app. Confirma con tu contraseña.
+   - En macOS 14 o anterior también sirve: clic derecho sobre la app > Abrir > Abrir.
+   Esto solo se hace una vez.
+4. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
+   ¿No tienes juegos? El botón "Juegos gratis" abre Homebrew Hub, con cientos de
+   juegos gratuitos y legales hechos por fans.
+
+CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
+  Flechas ........ Cruceta
+  X .............. A
+  Z .............. B
+  A .............. L
+  S .............. R
+  Return ......... Start
+  Borrar (⌫) ..... Select
+  Esc ............ Pausa (guardar/cargar estado, reiniciar, volver a la biblioteca)
+  Espacio (mantener) ... Avance rápido
+  Cmd + Ctrl + F . Pantalla completa (F11 también, si tu teclado lo permite)
+
+CONTROL
+  Funcionan los de Xbox, PlayStation y genéricos por Bluetooth o USB.
+  Select + Start a la vez abre la pausa.
+
+MÚSICA, FONDOS Y ARTE
+  "Música" agrega tus canciones .mp3. "Fondo" muestra la lista de fondos.
+  El arte viene dentro de la app (clic derecho > Mostrar contenido del paquete >
+  Contents > Resources > Tema), y ahí puedes reemplazarlo con el tuyo.
+
+ROM HACKS
+  Funcionan si el archivo ya viene parchado (.gba, .gb, .gbc). Si viene como parche
+  (.ips, .ups o .bps), aplícalo primero con Rom Patcher JS
+  (www.marcrobledo.com/RomPatcher.js) y agrega el archivo resultante.
+
+TUS DATOS
+  En Mac todo se guarda en tu carpeta de usuario:
+    ~/Library/Application Support/Game Boy Ultra Advance/
+  (En Finder: menú Ir > Ir a la carpeta... y pega esa ruta.)
+  Ahí están Juegos, Partidas, Estados y Musica. Para respaldar, copia esa carpeta.

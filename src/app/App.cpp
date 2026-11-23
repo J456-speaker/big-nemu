@@ -149,7 +149,19 @@ bool App::iniciar() {
   }
   const char* b = SDL_GetBasePath();
   base_ = b ? fs::u8path(b) : fs::current_path();
+#ifdef __APPLE__
+  // En Mac la app no puede escribir dentro de sí misma: los datos van a
+  // ~/Library/Application Support/Game Boy Ultra Advance/
+  if (op_.datos.empty()) {
+    char* pref = SDL_GetPrefPath(nullptr, "Game Boy Ultra Advance");
+    datos_ = pref ? fs::u8path(pref) : base_ / "Datos";
+    SDL_free(pref);
+  } else {
+    datos_ = op_.datos;
+  }
+#else
   datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;
+#endif
   {
     // Abierto desde dentro del .zip: Windows lo copia a una carpeta temporal y se perdería todo.
     std::string b8 = base_.u8string();
@@ -181,7 +193,11 @@ bool App::iniciar() {
     ancho = std::min(ancho, util.w - 40);
     alto = std::min(alto, util.h - 60);
   }
-  ventana_ = SDL_CreateWindow(kNombre, ancho, alto, SDL_WINDOW_RESIZABLE);
+  SDL_WindowFlags banderas = SDL_WINDOW_RESIZABLE;
+#ifdef __APPLE__
+  banderas |= SDL_WINDOW_HIGH_PIXEL_DENSITY;  // nítido en pantallas Retina
+#endif
+  ventana_ = SDL_CreateWindow(kNombre, ancho, alto, banderas);
   if (!ventana_) return false;
   SDL_SetWindowMinimumSize(ventana_, 640, 480);
   render_ = SDL_CreateRenderer(ventana_, nullptr);
@@ -454,7 +470,12 @@ void App::procesarEventos() {
           }
           break;
         }
-        if (ev.key.scancode == SDL_SCANCODE_F11) {
+        bool pantallaCompleta = ev.key.scancode == SDL_SCANCODE_F11;
+#ifdef __APPLE__
+        // En Mac F11 suele ser "mostrar escritorio": también Cmd+Ctrl+F, como en las apps de Apple
+        pantallaCompleta |= ev.key.scancode == SDL_SCANCODE_F && (ev.key.mod & SDL_KMOD_GUI) && (ev.key.mod & SDL_KMOD_CTRL);
+#endif
+        if (pantallaCompleta) {
           ajustes_.pantallaCompleta = !ajustes_.pantallaCompleta;
           aplicarPantallaCompleta();
           guardarAjustes(datos_, ajustes_);

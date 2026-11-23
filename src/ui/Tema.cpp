@@ -123,7 +123,8 @@ void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaD
   ImGuiIO& io = ImGui::GetIO();
   io.Fonts->Clear();
   std::vector<fs::path> candidatas = {carpeta / "fuente.ttf", "C:\\Windows\\Fonts\\segoeui.ttf",
-                                      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
+                                      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                                      "/System/Library/Fonts/Supplemental/Arial.ttf"};
   ImFont* f = nullptr;
   for (const auto& c : candidatas) {
     std::error_code ec;

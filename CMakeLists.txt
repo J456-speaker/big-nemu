@@ -41,6 +41,19 @@ if(WIN32 AND EXISTS ${CMAKE_SOURCE_DIR}/src/app/emulador.rc)
 endif()
 add_executable(Emulador src/main.cpp ${UI_SRC} ${RECURSOS})
 target_link_libraries(Emulador PRIVATE emucore imgui)
+if(APPLE)
+  set(ICONO_MAC ${CMAKE_SOURCE_DIR}/src/app/icono.icns)
+  set_source_files_properties(${ICONO_MAC} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  target_sources(Emulador PRIVATE ${ICONO_MAC})
+  set_target_properties(Emulador PROPERTIES
+    MACOSX_BUNDLE ON
+    OUTPUT_NAME "Game Boy Ultra Advance"
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/cmake/macos/Info.plist.in)
+  # El arte va dentro de la app, en Contents/Resources/Tema
+  add_custom_command(TARGET Emulador POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/dist/Tema
+            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Tema")
+endif()
 if(WIN32)
   set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "GameBoyUltraAdvance")
   target_link_options(Emulador PRIVATE -static -static-libgcc -static-libstdc++)

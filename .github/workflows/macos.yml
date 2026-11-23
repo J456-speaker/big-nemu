@@ -1,0 +1,33 @@
+name: macOS
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  compilar:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: brew install ninja
+      - name: Compilar (universal)
+        run: scripts/build-macos.sh
+      - name: Pruebas
+        run: build-macos/pruebas
+      - name: Prueba de arranque (captura de la biblioteca)
+        run: |
+          APPBIN="build-macos/Game Boy Ultra Advance.app/Contents/MacOS/Game Boy Ultra Advance"
+          SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura biblioteca captura.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
+            --agregar third_party/roms/hello.gba --agregar third_party/roms/cpu_instrs.gb
+          SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura juego juego.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
+            --rom third_party/roms/tono.gb
+          ls -la captura.bmp juego.bmp
+      - name: Empaquetar
+        run: scripts/empaquetar-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameBoyUltraAdvance-Mac
+          path: |
+            dist/GameBoyUltraAdvance-Mac-v2.1.zip
+            captura.bmp
+            juego.bmp
