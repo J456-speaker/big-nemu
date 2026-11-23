@@ -22,7 +22,7 @@ if [ ! -x .herramientas/bin/cmake ]; then
   echo "Instalando CMake y Ninja (solo la primera vez)..."
   python3 -m venv .herramientas
   .herramientas/bin/pip install --quiet --upgrade pip
-  .herramientas/bin/pip install --quiet cmake ninja
+  .herramientas/bin/pip install --quiet "cmake>=3.24,<4" ninja
 fi
 export PATH="$PWD/.herramientas/bin:$PATH"
 
