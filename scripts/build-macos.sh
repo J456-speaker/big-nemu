@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/deps.sh >/dev/null
-ARQ="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"
+# ARQUITECTURAS="arm64;x86_64" arma una app universal; por defecto, solo la de esta Mac (más rápido)
+ARQ="-DCMAKE_OSX_ARCHITECTURES=${ARQUITECTURAS:-$(uname -m)} -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"
 mkdir -p build-deps
 bash scripts/_mgba.sh build-deps/mgba-mac $ARQ || { tail -40 build-deps/mgba-mac.log; exit 1; }
 if [ ! -f build-deps/sdl-mac/inst/lib/libSDL3.a ]; then

@@ -1,0 +1,22 @@
+CÓMO COMPILAR GAME BOY ULTRA ADVANCE EMULATOR EN TU MAC
+=======================================================
+
+1. Descomprime este .zip (doble clic). Queda una carpeta con el código.
+2. Abre la app Terminal (Cmd + Espacio, escribe "Terminal", Return).
+3. Escribe  bash  y un espacio. No presiones Return todavía.
+4. Arrastra el archivo "Compilar en Mac.command" de la carpeta a la ventana de Terminal.
+   Se pega su ruta. Ahora sí, presiona Return.
+
+La primera vez:
+ - Si aparece una ventana pidiendo instalar las "herramientas de línea de comandos",
+   toca Instalar, espera a que termine y repite los pasos 2 a 4.
+ - La compilación tarda entre 5 y 15 minutos. Necesita internet para bajar mGBA y SDL.
+
+Al terminar, la app queda en tu carpeta Aplicaciones como "Game Boy Ultra Advance"
+y se abre una ventana de Finder mostrándola. Como la compilaste tú, macOS la abre sin avisos.
+
+Si algo falla, en la carpeta queda el archivo "registro-compilacion.txt":
+mándaselo a Claude y lo corregimos.
+
+Tus partidas en Mac se guardan en:
+  ~/Library/Application Support/Game Boy Ultra Advance/
