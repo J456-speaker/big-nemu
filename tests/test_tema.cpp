@@ -56,3 +56,13 @@ TEST_CASE("tema: siguiente fondo da la vuelta") {
   CHECK(indiceFondo(f, "b") == 1);
   CHECK(indiceFondo(f, "") == 0);
 }
+
+TEST_CASE("tema: un nombre corto va antes que sus variantes") {
+  CarpetaTemporal t;
+  fs::create_directories(t.ruta / "Fondos");
+  escribirTodo(t.ruta / "Fondos" / "Controles Mosaico.png", {1});
+  escribirTodo(t.ruta / "Fondos" / "Controles.png", {1});
+  auto f = listarFondos(t.ruta);
+  REQUIRE(f.size() == 2);
+  CHECK(f[0].stem().u8string() == "Controles");
+}

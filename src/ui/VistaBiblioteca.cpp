@@ -215,8 +215,19 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   }
   ImGui::SameLine();
   if (hayFondos) {
-    if (ImGui::Button("Fondo", ImVec2(anchoFondo, 0))) accion.tipo = AccionBiblioteca::CambiarFondo;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Cambiar el fondo (%s)", tema.nombreFondo().c_str());
+    if (ImGui::Button("Fondo", ImVec2(anchoFondo, 0))) ImGui::OpenPopup("##fondos");
+    if (ImGui::BeginPopup("##fondos")) {
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      ImGui::TextUnformatted("Elige un fondo");
+      ImGui::PopStyleColor();
+      ImGui::Separator();
+      std::string actual = tema.nombreFondo();
+      for (const auto& n : tema.nombresFondos()) {
+        if (ImGui::Selectable(n.c_str(), n == actual, 0, ImVec2(240 * dpi, 0))) accion = {AccionBiblioteca::ElegirFondo, n};
+        if (n == actual && ImGui::IsWindowAppearing()) ImGui::SetItemDefaultFocus();
+      }
+      ImGui::EndPopup();
+    }
     ImGui::SameLine();
   }
   if (ImGui::Button("Ajustes", ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;

@@ -42,7 +42,7 @@ endif()
 add_executable(Emulador src/main.cpp ${UI_SRC} ${RECURSOS})
 target_link_libraries(Emulador PRIVATE emucore imgui)
 if(WIN32)
-  set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON)
+  set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "GameBoyUltraAdvance")
   target_link_options(Emulador PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 

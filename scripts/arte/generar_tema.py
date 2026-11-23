@@ -165,10 +165,16 @@ def logo():
     im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
     ic = cartucho(118 * s)
     im.paste(ic, (6 * s, 16 * s), ic)
-    f = ImageFont.truetype(FUENTE_TITULO, 74 * s)
-    fs = ImageFont.truetype(FUENTE_MENU, 21 * s)
-    texto = "MIS JUEGOS"
-    tx, ty = 140 * s, 16 * s
+    tam = 74
+    while tam > 20:  # ajusta el título al ancho disponible
+        f = ImageFont.truetype(FUENTE_TITULO, tam * s)
+        b = f.getbbox("ULTRA ADVANCE")
+        if b[2] - b[0] <= (W - 150) * s:
+            break
+        tam -= 2
+    fs = ImageFont.truetype(FUENTE_MENU, 20 * s)
+    texto = "ULTRA ADVANCE"
+    tx, ty = 136 * s, 24 * s
     caja = f.getbbox(texto)
     tw, th = caja[2] - caja[0], caja[3] - caja[1]
     mascara = Image.new("L", im.size, 0)
@@ -180,7 +186,7 @@ def logo():
     im = Image.alpha_composite(im, sombra.filter(ImageFilter.GaussianBlur(3 * s)))
     im = Image.alpha_composite(im, brillo(relleno, 10 * s, 0.7))
     im = Image.alpha_composite(im, relleno)
-    ImageDraw.Draw(im).text((tx + 4 * s, ty + th + 22 * s), "TU COLECCIÓN PORTÁTIL", font=fs,
+    ImageDraw.Draw(im).text((tx + 4 * s, ty + th + 22 * s), "GAME BOY ULTRA ADVANCE EMULATOR", font=fs,
                             fill=(200, 190, 230, 220))
     im.resize((W, H), Image.LANCZOS).save(SALIDA / "logo.png", optimize=True)
 

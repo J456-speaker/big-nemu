@@ -1,11 +1,11 @@
-EMULADOR DE GAME BOY, GAME BOY COLOR Y GAME BOY ADVANCE
-=======================================================
-Versión 2.0 · Funciona con mGBA
+GAME BOY ULTRA ADVANCE EMULATOR
+===============================
+Versión 2.1 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
-1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Emulador).
+1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Game Boy Ultra Advance).
    No lo abras desde dentro del .zip: así sí se guardan tus partidas.
-2. Abre Emulador.exe.
+2. Abre GameBoyUltraAdvance.exe.
    Si Windows muestra "Windows protegió su PC", toca "Más información" y luego
    "Ejecutar de todas formas". Pasa porque el programa no está firmado.
 3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
@@ -36,6 +36,12 @@ MÚSICA
   a la ventana), elige cuál suena, pausa, pasa a la siguiente o cambia el volumen.
   Suena mientras estás en la biblioteca y se pausa sola al jugar.
 
+ROM HACKS
+  Funcionan igual que cualquier juego si el archivo ya viene parchado (.gba, .gb, .gbc).
+  Si el hack viene como parche (.ips, .ups o .bps), primero aplícalo a tu ROM con una
+  herramienta como Rom Patcher JS (www.marcrobledo.com/RomPatcher.js) y agrega
+  el archivo resultante.
+
 TUS DATOS
   Todo queda en la carpeta "Datos", junto al programa:
     Datos\Juegos     copia de tus juegos
@@ -46,6 +52,6 @@ TUS DATOS
   computadora, copia la carpeta del programa entera.
 
 ARTE
-  El botón "Fondo" de la biblioteca cambia la imagen de fondo. Puedes agregar
+  El botón "Fondo" de la biblioteca muestra la lista de fondos para elegir uno. Puedes agregar
   tus propias imágenes en Tema\Fondos. La carpeta "Tema" cambia cómo se ve
   el programa; lee Tema\LEEME-ARTE.txt.

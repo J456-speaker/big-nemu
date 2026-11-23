@@ -50,7 +50,7 @@ std::vector<std::filesystem::path> listarFondos(const std::filesystem::path& car
     if (e.is_regular_file(ec) && ext == ".png") out.push_back(e.path());
   }
   std::sort(out.begin(), out.end(), [](const fs::path& a, const fs::path& b) {
-    return normalizarTexto(a.filename().u8string()) < normalizarTexto(b.filename().u8string());
+    return normalizarTexto(a.stem().u8string()) < normalizarTexto(b.stem().u8string());
   });
   if (out.empty() && fs::exists(carpeta / "fondo.png", ec)) out.push_back(carpeta / "fondo.png");
   return out;

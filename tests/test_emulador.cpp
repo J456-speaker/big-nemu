@@ -96,3 +96,17 @@ TEST_CASE("emulador: avisa si no puede crear la partida") {
   CHECK_FALSE(e);
   CHECK(err == "No se pudo crear el archivo de partida en la carpeta Datos.");
 }
+
+TEST_CASE("emulador: un juego con sonido produce audio audible") {
+  CarpetaTemporal t;
+  auto e = abrirPrueba("tono.gb", t.ruta / "t.sav");
+  std::vector<int16_t> buf(2 * 4096);
+  int maximo = 0;
+  for (int i = 0; i < 60; ++i) {
+    e->ejecutarCuadro(0);
+    size_t n;
+    while ((n = e->leerAudio(buf.data(), 4096)) > 0)
+      for (size_t k = 0; k < n * 2; ++k) maximo = std::max(maximo, std::abs((int)buf[k]));
+  }
+  CHECK(maximo > 2000);
+}

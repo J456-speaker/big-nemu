@@ -44,6 +44,8 @@ std::unique_ptr<Emulador> Emulador::abrir(const RomCargada& rom, const fs::path&
   mCoreInitConfig(c, nullptr);
   mCoreConfigSetDefaultIntValue(&c->config, "useBios", 0);
   mCoreConfigSetDefaultIntValue(&c->config, "sgb.borders", 0);
+  // mGBA arranca con el volumen interno en 0; sus propios programas lo ponen al 100 % (0x100).
+  mCoreConfigSetDefaultIntValue(&c->config, "volume", 0x100);
   mCoreLoadForeignConfig(c, &c->config);
 
   e->imagen_.assign(kMaxAncho * kMaxAlto, 0);

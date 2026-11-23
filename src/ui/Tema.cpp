@@ -147,9 +147,10 @@ SDL_Texture* Tema::imagen(const std::string& nombre) const {
 
 void Tema::elegirFondo(const std::string& nombre) { fondoActual_ = indiceFondo(rutasFondos_, nombre); }
 
-std::string Tema::siguienteFondo() {
-  fondoActual_ = indiceSiguienteFondo(rutasFondos_, nombreFondo());
-  return nombreFondo();
+std::vector<std::string> Tema::nombresFondos() const {
+  std::vector<std::string> n;
+  for (const auto& r : rutasFondos_) n.push_back(r.stem().u8string());
+  return n;
 }
 
 std::string Tema::nombreFondo() const {

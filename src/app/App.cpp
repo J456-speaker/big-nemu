@@ -13,6 +13,7 @@
 #include "audio/Musica.h"
 #include "emu/Emulador.h"
 #include "emu/Ritmo.h"
+#include "version.h"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
@@ -140,7 +141,7 @@ App::~App() {
 }
 
 bool App::iniciar() {
-  SDL_SetAppMetadata("Emulador", "1.0", "cr.emulador.gba");
+  SDL_SetAppMetadata(kNombre, kVersion, "cr.gbultraadvance.emulador");
   SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
     SDL_Log("SDL_Init: %s", SDL_GetError());
@@ -154,10 +155,10 @@ bool App::iniciar() {
     std::string b8 = base_.u8string();
     std::transform(b8.begin(), b8.end(), b8.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     if (op_.captura.empty() && b8.find("\\appdata\\local\\temp\\") != std::string::npos) {
-      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Emulador",
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, kNombre,
                                "Parece que abriste el programa desde dentro del .zip.\n\n"
                                "Así no se guardan tus juegos ni tus partidas. Haz clic derecho en el .zip, "
-                               "elige \"Extraer todo\" y abre Emulador.exe desde la carpeta extraída.",
+                               "elige \"Extraer todo\" y abre el programa desde la carpeta extraída.",
                                nullptr);
     }
   }
@@ -165,7 +166,7 @@ bool App::iniciar() {
   ajustes_ = cargarAjustes(datos_);
   if (!bib_->sePuedeEscribir() && op_.captura.empty()) {
     SDL_ShowSimpleMessageBox(
-        SDL_MESSAGEBOX_WARNING, "Emulador",
+        SDL_MESSAGEBOX_WARNING, kNombre,
         "No se puede guardar en la carpeta del programa, así que tus partidas no se guardarían.\n\n"
         "Mueve la carpeta del emulador a Documentos o al Escritorio y vuelve a abrirlo.",
         nullptr);
@@ -180,7 +181,7 @@ bool App::iniciar() {
     ancho = std::min(ancho, util.w - 40);
     alto = std::min(alto, util.h - 60);
   }
-  ventana_ = SDL_CreateWindow("Emulador", ancho, alto, SDL_WINDOW_RESIZABLE);
+  ventana_ = SDL_CreateWindow(kNombre, ancho, alto, SDL_WINDOW_RESIZABLE);
   if (!ventana_) return false;
   SDL_SetWindowMinimumSize(ventana_, 640, 480);
   render_ = SDL_CreateRenderer(ventana_, nullptr);
@@ -307,7 +308,7 @@ void App::jugar(const std::string& id) {
   acumulado_ = 0;
   espacio_ = 1;
   actualizarEspacios();
-  SDL_SetWindowTitle(ventana_, (juego_.titulo + " - Emulador").c_str());
+  SDL_SetWindowTitle(ventana_, (juego_.titulo + " - " + kNombre).c_str());
   modo_ = Modo::Jugando;
 }
 
@@ -316,7 +317,7 @@ void App::salirDelJuego() {
   if (texJuego_) SDL_DestroyTexture(texJuego_);
   texJuego_ = nullptr;
   if (audio_) SDL_ClearAudioStream(audio_);
-  SDL_SetWindowTitle(ventana_, "Emulador");
+  SDL_SetWindowTitle(ventana_, kNombre);
   modo_ = Modo::Biblioteca;
   vistaBib_.seleccionado = juego_.id;
   vistaBib_.enfocarAlAbrir = true;
@@ -603,10 +604,11 @@ void App::dibujar() {
         SDL_OpenURL("https://hh.gbdev.io/");
         vistaBib_.avisar("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí.",
                          ImGui::GetTime());
-      } else if (a.tipo == AccionBiblioteca::CambiarFondo) {
-        ajustes_.fondo = tema_.siguienteFondo();
+      } else if (a.tipo == AccionBiblioteca::ElegirFondo) {
+        tema_.elegirFondo(a.id);
+        ajustes_.fondo = tema_.nombreFondo();
         guardarAjustes(datos_, ajustes_);
-        vistaBib_.avisar("Fondo: " + ajustes_.fondo, ImGui::GetTime());
+        tema_.sonar("elegir");
       }
       else if (a.tipo == AccionBiblioteca::Eliminar) {
         std::string t = bib_->buscar(a.id) ? bib_->buscar(a.id)->titulo : "";
@@ -674,7 +676,7 @@ bool App::capturar() {
 
 int App::ejecutar() {
   if (!iniciar()) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Emulador", SDL_GetError(), nullptr);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kNombre, SDL_GetError(), nullptr);
     return 1;
   }
   uint64_t antes = SDL_GetTicksNS();

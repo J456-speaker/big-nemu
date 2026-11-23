@@ -21,8 +21,8 @@ class Tema {
   // Fondos intercambiables (Tema/Fondos/*.png, o Tema/fondo.png).
   size_t cantidadFondos() const { return fondos_.size(); }
   void elegirFondo(const std::string& nombre);
-  std::string siguienteFondo();  // cambia al siguiente y devuelve su nombre
   std::string nombreFondo() const;
+  std::vector<std::string> nombresFondos() const;
   const ConfigTema& config() const { return config_; }
   void sonar(const std::string& nombre);
   void volumenSonidos(float v) { volumen_ = v; }
