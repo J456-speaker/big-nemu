@@ -16,7 +16,7 @@ jobs:
         run: build-macos/pruebas
       - name: Prueba de arranque (captura de la biblioteca)
         run: |
-          APPBIN="build-macos/Game Boy Ultra Advance.app/Contents/MacOS/Game Boy Ultra Advance"
+          APPBIN="build-macos/GBUA Emulator.app/Contents/MacOS/GBUA Emulator"
           SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura biblioteca captura.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
             --agregar third_party/roms/hello.gba --agregar third_party/roms/cpu_instrs.gb
           SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura juego juego.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
@@ -26,8 +26,8 @@ jobs:
         run: scripts/empaquetar-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: GameBoyUltraAdvance-Mac
+          name: GBUAEmulator-Mac
           path: |
-            dist/GameBoyUltraAdvance-Mac-v2.4.zip
+            dist/GBUAEmulator-Mac-v2.5.zip
             captura.bmp
             juego.bmp

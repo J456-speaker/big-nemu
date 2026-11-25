@@ -1,6 +1,7 @@
 #include "ui/Tema.h"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 
 #include "stb_image.h"  // la implementación está en core/Imagen.cpp
@@ -87,27 +88,23 @@ void Tema::liberar() {
   for (auto& [r, tx] : portadas_)
     if (tx) SDL_DestroyTexture(tx);
   portadas_.clear();
-  for (SDL_Texture* tx : fondos_) SDL_DestroyTexture(tx);
-  fondos_.clear();
-  rutasFondos_.clear();
+  liberarFondo();
+  lista_.clear();
   if (streamSonido_) SDL_DestroyAudioStream(streamSonido_);
   streamSonido_ = nullptr;
 }
 
-void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaDpi) {
+void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaDpi, const fs::path& propios) {
   dpi_ = escalaDpi;
   renderer_ = renderer;
+  carpetaTema_ = carpeta;
+  carpetaPropios_ = propios;
   config_ = leerConfigTema(carpeta / "tema.json");
   for (const char* n : kImagenes) {
     if (SDL_Texture* t = cargarPng(renderer, carpeta / (std::string(n) + ".png"), config_.pixelado))
       imagenes_[n] = t;
   }
-  for (const auto& r : listarFondos(carpeta)) {
-    if (SDL_Texture* tx = cargarPng(renderer, r, config_.pixelado)) {
-      rutasFondos_.push_back(r);
-      fondos_.push_back(tx);
-    }
-  }
+  recargarFondos();
   for (const char* n : kSonidos) {
     Sonido s;
     Uint8* buf = nullptr;
@@ -142,12 +139,119 @@ void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaD
 }
 
 SDL_Texture* Tema::imagen(const std::string& nombre) const {
-  if (nombre == "fondo") return fondos_.empty() ? nullptr : fondos_[fondoActual_];
+  if (nombre == "fondo") {
+    if (cuadros_.empty()) return nullptr;
+    if (cuadros_.size() == 1 || msTotal_ <= 0) return cuadros_[0];
+    int t = (int)(SDL_GetTicks() % (Uint64)msTotal_);
+    for (size_t i = 0; i < cuadros_.size(); ++i) {
+      if (t < msCuadros_[i]) return cuadros_[i];
+      t -= msCuadros_[i];
+    }
+    return cuadros_.back();
+  }
   auto it = imagenes_.find(nombre);
   return it == imagenes_.end() ? nullptr : it->second;
 }
 
-void Tema::elegirFondo(const std::string& nombre) { fondoActual_ = indiceFondo(rutasFondos_, nombre); }
+void Tema::liberarFondo() {
+  for (SDL_Texture* tx : cuadros_) SDL_DestroyTexture(tx);
+  cuadros_.clear();
+  msCuadros_.clear();
+  msTotal_ = 0;
+}
+
+void Tema::recargarFondos() {
+  std::string antes = nombreFondo();
+  lista_ = listarTodosLosFondos(carpetaTema_, carpetaPropios_);
+  elegirFondo(antes);
+}
+
+void Tema::elegirFondo(const std::string& nombre) {
+  fondoActual_ = 0;
+  for (size_t i = 0; i < lista_.size(); ++i)
+    if (lista_[i].ruta.stem().u8string() == nombre) fondoActual_ = i;
+  cargarFondoActual();
+}
+
+void Tema::cargarFondoActual() {
+  liberarFondo();
+  if (lista_.empty() || !renderer_) return;
+  const fs::path& ruta = lista_[fondoActual_].ruta;
+  std::vector<uint8_t> bytes;
+  int w = 0, h = 0;
+  std::vector<CuadroGif> gif;
+  if (leerBytes(ruta, bytes) && decodificarGif(bytes, w, h, gif) && gif.size() > 1) {
+    // Límite de memoria para GIF muy largos o grandes: se salta cuadros y se suma su duración.
+    const size_t kMaxBytes = 256u * 1024 * 1024;
+    size_t porCuadro = (size_t)w * h * 4;
+    size_t paso = std::max<size_t>(1, (gif.size() * porCuadro + kMaxBytes - 1) / kMaxBytes);
+    for (size_t i = 0; i < gif.size(); i += paso) {
+      int ms = 0;
+      for (size_t k = i; k < std::min(gif.size(), i + paso); ++k) ms += gif[k].ms;
+      SDL_Texture* tx = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, w, h);
+      if (!tx) break;
+      SDL_UpdateTexture(tx, nullptr, gif[i].rgba.data(), w * 4);
+      SDL_SetTextureScaleMode(tx, config_.pixelado ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+      cuadros_.push_back(tx);
+      msCuadros_.push_back(ms);
+      msTotal_ += ms;
+    }
+    if (!cuadros_.empty()) return;
+  }
+  if (SDL_Texture* tx = cargarPng(renderer_, ruta, config_.pixelado)) {  // PNG, JPG o GIF de un cuadro
+    cuadros_.push_back(tx);
+    msCuadros_.push_back(0);
+  }
+}
+
+bool Tema::fondoEsPropio(const std::string& nombre) const {
+  for (const auto& f : lista_)
+    if (f.ruta.stem().u8string() == nombre) return f.propio;
+  return false;
+}
+
+void Tema::dibujarFondo(ImDrawList* dl, ImVec2 a, ImVec2 b) const {
+  SDL_Texture* tx = imagen("fondo");
+  double s = SDL_GetTicks() / 1000.0;
+  if (!tx) {
+    dl->AddRectFilledMultiColor(a, b, IM_COL32(28, 24, 40, 255), IM_COL32(28, 24, 40, 255),
+                                IM_COL32(14, 12, 20, 255), IM_COL32(14, 12, 20, 255));
+  } else if (!movimiento_) {
+    dibujarCubriendo(dl, tx, a, b);
+  } else {
+    // Acercamiento y desplazamiento lentos (efecto "Ken Burns")
+    float tw, th;
+    SDL_GetTextureSize(tx, &tw, &th);
+    float rw = b.x - a.x, rh = b.y - a.y;
+    float esc = std::max(rw / tw, rh / th);
+    float uw = rw / (tw * esc), uh = rh / (th * esc);  // parte visible sin movimiento
+    float zoom = 1.08f + 0.03f * (float)std::sin(s * 0.07);
+    uw /= zoom;
+    uh /= zoom;
+    float cx = 0.5f + (float)std::sin(s * 0.05) * (1 - uw) * 0.45f;
+    float cy = 0.5f + (float)std::cos(s * 0.04) * (1 - uh) * 0.45f;
+    dl->AddImage(refTextura(tx), a, b, ImVec2(cx - uw / 2, cy - uh / 2), ImVec2(cx + uw / 2, cy + uh / 2));
+  }
+  if (!movimiento_) return;
+  // Partículas de luz cuadradas que suben despacio y titilan
+  ImU32 acento = colorIm(config_.colores.acento);
+  float tam = 3.0f * dpi_;
+  for (int i = 0; i < 42; ++i) {
+    auto azar = [&](float k) {
+      float v = std::sin(i * 12.9898f + k * 78.233f) * 43758.5453f;
+      return v - std::floor(v);
+    };
+    float x = a.x + azar(1) * (b.x - a.x) + (float)std::sin(s * 0.6 + i) * 6 * dpi_;
+    float vel = 0.012f + azar(2) * 0.03f;
+    float y01 = azar(3) - (float)(s * vel);
+    y01 -= std::floor(y01);
+    float y = a.y + y01 * (b.y - a.y);
+    int alfa = (int)(60 + 140 * (0.5 + 0.5 * std::sin(s * (1.2 + azar(4) * 2) + i)));
+    float t = tam * (1 + (i % 3));
+    ImU32 col = (i % 4 == 0) ? ((acento & 0x00FFFFFF) | ((ImU32)alfa << 24)) : IM_COL32(255, 245, 255, alfa);
+    dl->AddRectFilled(ImVec2(x, y), ImVec2(x + t, y + t), col);
+  }
+}
 
 SDL_Texture* Tema::portada(const fs::path& ruta) {
   if (ruta.empty() || !renderer_) return nullptr;
@@ -168,12 +272,12 @@ void Tema::olvidarPortada(const fs::path& ruta) {
 
 std::vector<std::string> Tema::nombresFondos() const {
   std::vector<std::string> n;
-  for (const auto& r : rutasFondos_) n.push_back(r.stem().u8string());
+  for (const auto& f : lista_) n.push_back(f.ruta.stem().u8string());
   return n;
 }
 
 std::string Tema::nombreFondo() const {
-  return rutasFondos_.empty() ? "" : rutasFondos_[fondoActual_].stem().u8string();
+  return lista_.empty() ? "" : lista_[fondoActual_].ruta.stem().u8string();
 }
 
 void Tema::sonar(const std::string& nombre) {

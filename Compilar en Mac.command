@@ -1,11 +1,11 @@
 #!/bin/bash
-# Game Boy Ultra Advance Emulator: compila la app en esta Mac.
+# GBUA Emulator: compila la app en esta Mac.
 # Uso: abre Terminal, escribe "bash " (con espacio), arrastra este archivo a la ventana y presiona Return.
 cd "$(dirname "$0")"
 REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
-echo "== Game Boy Ultra Advance Emulator: compilando para Mac (script v2.4d) =="
+echo "== GBUA Emulator: compilando para Mac (script v2.4d) =="
 # Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
 # ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
 xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true
@@ -42,17 +42,17 @@ build-macos/pruebas
 bash scripts/empaquetar-macos.sh
 
 # 4. Dejar la app en Aplicaciones
-APP="build-macos/Game Boy Ultra Advance.app"
-rm -rf "/Applications/Game Boy Ultra Advance.app" 2>/dev/null || true
-if ditto "$APP" "/Applications/Game Boy Ultra Advance.app" 2>/dev/null; then
+APP="build-macos/GBUA Emulator.app"
+rm -rf "/Applications/GBUA Emulator.app" 2>/dev/null || true
+if ditto "$APP" "/Applications/GBUA Emulator.app" 2>/dev/null; then
   DESTINO="/Applications"
 else
   mkdir -p "$HOME/Applications"
-  ditto "$APP" "$HOME/Applications/Game Boy Ultra Advance.app"
+  ditto "$APP" "$HOME/Applications/GBUA Emulator.app"
   DESTINO="$HOME/Applications"
 fi
 echo
 echo "== ¡Listo! =="
-echo "La app quedó en: $DESTINO/Game Boy Ultra Advance.app"
+echo "La app quedó en: $DESTINO/GBUA Emulator.app"
 echo "También hay un .zip para compartir en: $PWD/dist/"
 open "$DESTINO"

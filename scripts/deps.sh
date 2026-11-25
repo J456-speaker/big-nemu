@@ -22,5 +22,5 @@ if [ ! -f roms/cpu_instrs.gb ] || [ ! -f roms/hello.gba ] || [ ! -f roms/sram.gb
   rm -rf "$TMPROMS"
 fi
 # Juegos y audio de prueba propios (tono.gb emite un tono; tono.mp3 dura 2 s)
-cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 ../tests/fixtures/portada.png ../tests/fixtures/portada.jpg roms/
+cp -f ../tests/fixtures/tono.gb ../tests/fixtures/tono.mp3 ../tests/fixtures/portada.png ../tests/fixtures/portada.jpg ../tests/fixtures/animado.gif roms/
 echo "dependencias listas"

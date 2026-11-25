@@ -142,12 +142,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   // Fondo
   ImDrawList* fondo = ImGui::GetBackgroundDrawList();
   ImVec2 va = vp->Pos, vb(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y);
-  if (SDL_Texture* t = tema.imagen("fondo")) {
-    dibujarCubriendo(fondo, t, va, vb);
-  } else {
-    fondo->AddRectFilledMultiColor(va, vb, IM_COL32(28, 24, 40, 255), IM_COL32(28, 24, 40, 255),
-                                   IM_COL32(14, 12, 20, 255), IM_COL32(14, 12, 20, 255));
-  }
+  tema.dibujarFondo(fondo, va, vb);
 
   // Sombra arriba para que el logo y los botones se lean sobre fondos claros
   fondo->AddRectFilledMultiColor(va, ImVec2(vb.x, va.y + 120 * dpi), IM_COL32(8, 6, 18, 170), IM_COL32(8, 6, 18, 170),
@@ -190,7 +185,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float anchoFondo = anchoPara(T("Fondo"), 80);
   float anchoMusica = anchoPara(T("Música"), 80);
   float anchoIdioma = 52 * dpi;
-  bool hayFondos = tema.cantidadFondos() > 1;
+  bool hayFondos = true;  // el menú "Fondo" siempre está: también sirve para agregar los tuyos
   float anchoBuscar = 240 * dpi;
   float anchoOrden = 122 * dpi;
   float derecha = ImGui::GetWindowContentRegionMax().x;
@@ -230,10 +225,28 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::PopStyleColor();
       ImGui::Separator();
       std::string actual = tema.nombreFondo();
+      float anchoLista = 280 * dpi;
+      ImGui::BeginChild("##listafondos", ImVec2(anchoLista, std::min(360 * dpi, tema.cantidadFondos() *
+                                                                     ImGui::GetTextLineHeightWithSpacing() + 8 * dpi)));
       for (const auto& n : tema.nombresFondos()) {
-        if (ImGui::Selectable(n.c_str(), n == actual, 0, ImVec2(240 * dpi, 0))) accion = {AccionBiblioteca::ElegirFondo, n};
+        ImGui::PushID(n.c_str());
+        bool propio = tema.fondoEsPropio(n);
+        float quitar = propio ? ImGui::CalcTextSize(T("Quitar")).x + 20 * dpi : 0;
+        if (ImGui::Selectable(n.c_str(), n == actual, 0, ImVec2(anchoLista - quitar - 12 * dpi, 0)))
+          accion = {AccionBiblioteca::ElegirFondo, n};
         if (n == actual && ImGui::IsWindowAppearing()) ImGui::SetItemDefaultFocus();
+        if (propio) {
+          ImGui::SameLine(anchoLista - quitar);
+          if (ImGui::SmallButton(T("Quitar"))) accion = {AccionBiblioteca::QuitarFondo, n};
+        }
+        ImGui::PopID();
       }
+      ImGui::EndChild();
+      ImGui::Separator();
+      bool mov = e.fondoEnMovimiento;
+      if (ImGui::Checkbox(T("Fondo en movimiento"), &mov)) accion.tipo = AccionBiblioteca::MovimientoFondo;
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Acerca el fondo despacio y agrega partículas de luz. Los GIF animados se mueven siempre."));
+      if (ImGui::Button(T("Agregar fondo..."), ImVec2(anchoLista, 0))) accion.tipo = AccionBiblioteca::AgregarFondo;
       ImGui::EndPopup();
     }
     ImGui::SameLine();

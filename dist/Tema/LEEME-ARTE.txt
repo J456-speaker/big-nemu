@@ -24,7 +24,8 @@ IMÁGENES (PNG; usa transparencia donde la necesites)
 
 FONDOS (carpeta Fondos)
 
-  Pon en Tema\Fondos todas las imágenes .png de 1920 x 1080 que quieras.
+  Pon en Tema\Fondos todas las imágenes .png, .jpg o .gif animados de 1920 x 1080
+  que quieras (los GIF también pueden ser más chicos, como 960 x 540).
   El botón "Fondo" de la biblioteca pasa de una a otra en orden alfabético
   y el programa recuerda la última que elegiste. El nombre del archivo es
   el nombre que aparece al cambiarlo (por ejemplo "Mi colección.png").

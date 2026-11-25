@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "imgui.h"
+#include "core/Fondos.h"
 #include "settings/TemaConfig.h"
 
 // Arte del programa. Lee las imágenes, sonidos, fuente y colores de la carpeta
@@ -16,13 +17,22 @@ class Tema {
   ~Tema();
   // Libera texturas y audio. Debe llamarse antes de destruir el renderer y de SDL_Quit.
   void liberar();
-  void cargar(SDL_Renderer* renderer, const std::filesystem::path& carpeta, float escalaDpi);
-  SDL_Texture* imagen(const std::string& nombre) const;  // nullptr si falta ("fondo" = el elegido)
-  // Fondos intercambiables (Tema/Fondos/*.png, o Tema/fondo.png).
-  size_t cantidadFondos() const { return fondos_.size(); }
+  void cargar(SDL_Renderer* renderer, const std::filesystem::path& carpeta, float escalaDpi,
+              const std::filesystem::path& carpetaFondosPropios);
+  SDL_Texture* imagen(const std::string& nombre) const;  // nullptr si falta ("fondo" = cuadro actual)
+  // Fondos: los del tema (Tema/Fondos) y los propios (Datos/Fondos), en PNG, JPG o GIF animado.
+  // Solo el fondo elegido se mantiene cargado en memoria.
+  size_t cantidadFondos() const { return lista_.size(); }
+  void recargarFondos();
   void elegirFondo(const std::string& nombre);
   std::string nombreFondo() const;
   std::vector<std::string> nombresFondos() const;
+  bool fondoEsPropio(const std::string& nombre) const;
+  bool fondoAnimado() const { return cuadros_.size() > 1; }
+  // "Fondo en movimiento": acercamiento lento con desplazamiento y partículas de luz.
+  void fijarMovimiento(bool m) { movimiento_ = m; }
+  // Dibuja el fondo elegido (con su animación) cubriendo el rectángulo.
+  void dibujarFondo(ImDrawList* dl, ImVec2 a, ImVec2 b) const;
   const ConfigTema& config() const { return config_; }
   void sonar(const std::string& nombre);
   void volumenSonidos(float v) { volumen_ = v; }
@@ -38,9 +48,15 @@ class Tema {
   };
   ConfigTema config_;
   std::map<std::string, SDL_Texture*> imagenes_;
-  std::vector<std::filesystem::path> rutasFondos_;
-  std::vector<SDL_Texture*> fondos_;  // misma posición que rutasFondos_
+  void cargarFondoActual();
+  void liberarFondo();
+  std::filesystem::path carpetaTema_, carpetaPropios_;
+  std::vector<FondoInfo> lista_;
   size_t fondoActual_ = 0;
+  std::vector<SDL_Texture*> cuadros_;  // 1 cuadro, o varios si es un GIF animado
+  std::vector<int> msCuadros_;
+  int msTotal_ = 0;
+  bool movimiento_ = true;
   std::map<std::string, Sonido> sonidos_;
   SDL_AudioStream* streamSonido_ = nullptr;
   SDL_AudioSpec specStream_{};

@@ -11,7 +11,7 @@
 // ---- Biblioteca ----
 struct AccionBiblioteca {
   enum Tipo {
-    Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo,
+    Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo, AgregarFondo, QuitarFondo, MovimientoFondo,
     JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
   } tipo = Nada;
   std::string id;
@@ -27,6 +27,7 @@ struct EstadoVistaBiblioteca {
   std::string conFoco;            // id con foco del teclado/control (para el sonido)
   bool enfocarAlAbrir = true;     // dar foco a la rejilla al mostrar la biblioteca
   bool enfocarTarjeta = false;    // pendiente: poner el foco en la tarjeta elegida
+  bool fondoEnMovimiento = true;  // lo refleja la casilla del menú "Fondo"
   void avisar(const std::string& m, double ahora) { mensaje = m; mensajeHasta = ahora + 4.0; }
 };
 

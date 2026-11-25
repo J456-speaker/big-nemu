@@ -1,11 +1,11 @@
-GAME BOY ULTRA ADVANCE EMULATOR PARA MAC
-========================================
-Versión 2.4 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+GBUA EMULATOR PARA MAC
+======================
+Versión 2.5 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR
 1. Haz doble clic en el .zip para descomprimirlo.
-2. Arrastra "Game Boy Ultra Advance.app" a tu carpeta Aplicaciones.
+2. Arrastra "GBUA Emulator.app" a tu carpeta Aplicaciones.
 3. La primera vez, macOS lo va a bloquear porque la app no está firmada por Apple:
    - Ábrela con doble clic. Aparece un aviso; toca "OK" o "Listo".
    - Abre Ajustes del Sistema > Privacidad y seguridad. Baja hasta el final y toca
@@ -45,6 +45,13 @@ MÚSICA, FONDOS Y ARTE
   El arte viene dentro de la app (clic derecho > Mostrar contenido del paquete >
   Contents > Resources > Tema), y ahí puedes reemplazarlo con el tuyo.
 
+FONDOS
+  El botón "Fondo" muestra la lista de fondos. Con "Agregar fondo..." pones tus
+  propias imágenes (PNG o JPG) o GIF animados, que se reproducen en movimiento. También
+  puedes arrastrar un GIF a la ventana. Tus fondos se pueden quitar desde esa misma lista.
+  "Fondo en movimiento" acerca el fondo despacio y agrega partículas de luz; se apaga
+  ahí mismo o en Ajustes > General.
+
 IDIOMA
   El botón ES/EN de la barra de arriba cambia todo el programa entre español e inglés.
   También está en Ajustes > General > Idioma. El programa recuerda tu elección.
@@ -66,6 +73,6 @@ ROM HACKS
 
 TUS DATOS
   En Mac todo se guarda en tu carpeta de usuario:
-    ~/Library/Application Support/Game Boy Ultra Advance/
+    ~/Library/Application Support/GBUA Emulator/
   (En Finder: menú Ir > Ir a la carpeta... y pega esa ruta.)
   Ahí están Juegos, Partidas, Estados y Musica. Para respaldar, copia esa carpeta.

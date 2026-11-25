@@ -1,11 +1,11 @@
-GAME BOY ULTRA ADVANCE EMULATOR
-===============================
-Versión 2.4 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+GBUA EMULATOR
+=============
+Versión 2.5 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
-1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Game Boy Ultra Advance).
+1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\GBUA Emulator).
    No lo abras desde dentro del .zip: así sí se guardan tus partidas.
-2. Abre GameBoyUltraAdvance.exe.
+2. Abre GBUAEmulator.exe.
    Si Windows muestra "Windows protegió su PC", toca "Más información" y luego
    "Ejecutar de todas formas". Pasa porque el programa no está firmado.
 3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
@@ -43,6 +43,13 @@ MÚSICA
   El botón "Música" abre el reproductor: agrega tus canciones .mp3 (o arrástralas
   a la ventana), elige cuál suena, pausa, pasa a la siguiente o cambia el volumen.
   Suena mientras estás en la biblioteca y se pausa sola al jugar.
+
+FONDOS
+  El botón "Fondo" muestra la lista de fondos. Con "Agregar fondo..." pones tus
+  propias imágenes (PNG o JPG) o GIF animados, que se reproducen en movimiento. También
+  puedes arrastrar un GIF a la ventana. Tus fondos se pueden quitar desde esa misma lista.
+  "Fondo en movimiento" acerca el fondo despacio y agrega partículas de luz; se apaga
+  ahí mismo o en Ajustes > General.
 
 IDIOMA
   El botón ES/EN de la barra de arriba cambia todo el programa entre español e inglés.

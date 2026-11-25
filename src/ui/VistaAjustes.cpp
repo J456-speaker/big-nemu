@@ -42,8 +42,8 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
   e.teclaCapturada = -1;
   e.botonCapturado = -1;
 
-  if (SDL_Texture* f = tema.imagen("fondo"))  // el fondo de la biblioteca sigue visible detrás
-    dibujarCubriendo(ImGui::GetBackgroundDrawList(), f, vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y));
+  // el fondo de la biblioteca sigue visible detrás
+  tema.dibujarFondo(ImGui::GetBackgroundDrawList(), vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y));
   ImGui::GetBackgroundDrawList()->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y),
                                                 IM_COL32(0, 0, 0, 150));
   ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
@@ -75,6 +75,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::Spacing();
       ImGui::Checkbox(T("Pantalla completa (F11)"), &a.pantallaCompleta);
       ImGui::Checkbox(T("Suavizar la imagen del juego"), &a.suavizado);
+      ImGui::Checkbox(T("Fondo en movimiento"), &a.fondoEnMovimiento);
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
       ImGui::TextWrapped(T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));

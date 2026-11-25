@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "audio/Musica.h"
+#include "core/Fondos.h"
 #include "core/Idioma.h"
 #include "core/Incluidos.h"
 #include "emu/Emulador.h"
@@ -103,6 +104,14 @@ class App {
   Juego juego_;
   std::vector<SDL_Gamepad*> controles_;
   Modo modo_ = Modo::Biblioteca;
+  // Transición al entrar o salir de un juego: la pantalla del juego sube o baja
+  enum class Transicion { Ninguna, Entrar, Salir };
+  Transicion trans_ = Transicion::Ninguna;
+  double reloj_ = 0, transInicio_ = 0;
+  int juegoAncho_ = 0, juegoAlto_ = 0;
+  std::vector<fs::path> pendientesFondo_;
+  void dibujarPanelJuego(float desplazamiento);
+  void abrirDialogoFondo();
   Modo modoAnterior_ = Modo::Biblioteca;
   void sonidoDeTransicion();
   bool corriendo_ = true;
@@ -147,7 +156,7 @@ App::~App() {
 }
 
 bool App::iniciar() {
-  SDL_SetAppMetadata(kNombre, kVersion, "cr.gbultraadvance.emulador");
+  SDL_SetAppMetadata(kNombre, kVersion, "cr.gbua.emulador");
   SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
     SDL_Log("SDL_Init: %s", SDL_GetError());
@@ -157,11 +166,22 @@ bool App::iniciar() {
   base_ = b ? fs::u8path(b) : fs::current_path();
 #ifdef __APPLE__
   // En Mac la app no puede escribir dentro de sí misma: los datos van a
-  // ~/Library/Application Support/Game Boy Ultra Advance/
+  // ~/Library/Application Support/GBUA Emulator/
   if (op_.datos.empty()) {
-    char* pref = SDL_GetPrefPath(nullptr, "Game Boy Ultra Advance");
+    char* pref = SDL_GetPrefPath(nullptr, "GBUA Emulator");
     datos_ = pref ? fs::u8path(pref) : base_ / "Datos";
     SDL_free(pref);
+    // Versiones anteriores guardaban en "Game Boy Ultra Advance": se mudan una sola vez.
+    // SDL ya creó la carpeta nueva vacía; si sigue vacía, se quita para poder mudar la vieja.
+    fs::path nueva = datos_;
+    while (!nueva.empty() && nueva.filename().empty()) nueva = nueva.parent_path();  // sin "/" final
+    fs::path vieja = nueva.parent_path() / "Game Boy Ultra Advance";
+    std::error_code ec;
+    if (fs::is_directory(vieja, ec) && fs::is_empty(nueva, ec)) {
+      fs::remove(nueva, ec);
+      migrarCarpetaDatos(vieja, nueva);
+      fs::create_directories(nueva, ec);
+    }
   } else {
     datos_ = op_.datos;
   }
@@ -228,7 +248,9 @@ bool App::iniciar() {
     SDL_AudioSpec m{SDL_AUDIO_F32, 2, 44100};
     streamMusica_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &m, nullptr, nullptr);
   }
-  tema_.cargar(render_, base_ / "Tema", dpi);
+  tema_.cargar(render_, base_ / "Tema", dpi, datos_ / "Fondos");
+  tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
+  vistaBib_.fondoEnMovimiento = ajustes_.fondoEnMovimiento;
   tema_.elegirFondo(ajustes_.fondo);
   aplicarTema(tema_);
   aplicarVolumen();
@@ -333,13 +355,17 @@ void App::jugar(const std::string& id) {
   espacio_ = 1;
   actualizarEspacios();
   SDL_SetWindowTitle(ventana_, (juego_.titulo + " - " + kNombre).c_str());
+  juegoAncho_ = emu_->ancho();
+  juegoAlto_ = emu_->alto();
   modo_ = Modo::Jugando;
+  trans_ = Transicion::Entrar;
+  transInicio_ = reloj_;
 }
 
 void App::salirDelJuego() {
-  emu_.reset();
-  if (texJuego_) SDL_DestroyTexture(texJuego_);
-  texJuego_ = nullptr;
+  emu_.reset();  // guarda la partida; la textura con el último cuadro se queda para la transición
+  trans_ = Transicion::Salir;
+  transInicio_ = reloj_;
   if (audio_) SDL_ClearAudioStream(audio_);
   SDL_SetWindowTitle(ventana_, kNombre);
   modo_ = Modo::Biblioteca;
@@ -430,6 +456,22 @@ void App::abrirDialogoPortada(const std::string& id) {
         if (lista && *lista) app->pendientesPortada_.push_back(fs::u8path(*lista));
       },
       this, ventana_, filtros, 1, nullptr, false);
+}
+
+void App::abrirDialogoFondo() {
+  if (dialogoAbierto_) return;
+  dialogoAbierto_ = true;
+  static SDL_DialogFileFilter filtros[1];
+  filtros[0] = {T("Imágenes PNG, JPG o GIF"), "png;jpg;jpeg;gif"};
+  SDL_ShowOpenFileDialog(
+      [](void* yo, const char* const* lista, int) {
+        auto* app = static_cast<App*>(yo);
+        std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        app->dialogoAbierto_ = false;
+        if (!lista) return;
+        for (; *lista; ++lista) app->pendientesFondo_.push_back(fs::u8path(*lista));
+      },
+      this, ventana_, filtros, 1, nullptr, true);
 }
 
 void App::abrirDialogoMusica() {
@@ -535,11 +577,19 @@ void App::procesarEventos() {
     for (const auto& p : pendientesPortada_) ponerPortada(idPortadaPendiente_, p);
     pendientesPortada_.clear();
   }
+  std::vector<fs::path> fondosNuevos;
+  {
+    std::lock_guard<std::mutex> l(mutexPendientes_);
+    fondosNuevos.swap(pendientesFondo_);
+  }
   for (auto it = soltados.begin(); it != soltados.end();) {  // los .mp3 soltados van a la música
     std::string e = it->extension().u8string();
     std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return (char)std::tolower(c); });
     if (e == ".mp3") {
       canciones.push_back(*it);
+      it = soltados.erase(it);
+    } else if (e == ".gif") {  // GIF soltado: fondo animado
+      fondosNuevos.push_back(*it);
       it = soltados.erase(it);
     } else if (e == ".png" || e == ".jpg" || e == ".jpeg") {  // imagen soltada: portada del juego elegido
       std::string id = !vistaBib_.conFoco.empty() ? vistaBib_.conFoco : vistaBib_.seleccionado;
@@ -551,6 +601,17 @@ void App::procesarEventos() {
     }
   }
   if (!canciones.empty()) agregarMusica(canciones);
+  for (const auto& f : fondosNuevos) {
+    auto r = agregarFondoPropio(datos_ / "Fondos", f);
+    if (r.ok) {
+      tema_.recargarFondos();
+      tema_.elegirFondo(r.nombre);
+      ajustes_.fondo = r.nombre;
+      guardarAjustes(datos_, ajustes_);
+    }
+    vistaBib_.avisar(Tm(r.mensaje), ImGui::GetTime());
+    tema_.sonar(r.ok ? "agregado" : "error");
+  }
   if (!soltados.empty()) {
     if (modo_ != Modo::Biblioteca) {
       vistaBib_.avisar(T("Vuelve a la biblioteca para agregar juegos."), ImGui::GetTime());
@@ -600,21 +661,42 @@ void App::avanzarJuego(double dt) {
   SDL_UpdateTexture(texJuego_, nullptr, emu_->imagen(), emu_->ancho() * 4);
 }
 
-void App::dibujarJuego() {
-  if (!texJuego_ || !emu_) return;
+void App::dibujarJuego() { dibujarPanelJuego(0); }
+
+// Pantalla del juego (fondo negro + imagen centrada), desplazada hacia abajo "desplazamiento" píxeles.
+void App::dibujarPanelJuego(float desp) {
+  if (!texJuego_ || juegoAncho_ <= 0) return;
   int w, h;
   SDL_GetRenderOutputSize(render_, &w, &h);
-  float ew = (float)emu_->ancho(), eh = (float)emu_->alto();
+  SDL_FRect panel{0, desp, (float)w, (float)h};
+  SDL_SetRenderDrawColor(render_, 0, 0, 0, 255);
+  SDL_RenderFillRect(render_, &panel);
+  if (desp > 0) {  // borde de luz en el canto superior mientras se mueve
+    uint32_t c = tema_.config().colores.acento;
+    SDL_SetRenderDrawColor(render_, c >> 24, (c >> 16) & 0xFF, (c >> 8) & 0xFF, 255);
+    SDL_FRect borde{0, desp, (float)w, 3};
+    SDL_RenderFillRect(render_, &borde);
+  }
+  float ew = (float)juegoAncho_, eh = (float)juegoAlto_;
   float s = std::min(w / ew, h / eh);
   if (ajustes_.escala >= 2) s = std::min(s, (float)ajustes_.escala);
-  SDL_FRect r{(w - ew * s) / 2, (h - eh * s) / 2, ew * s, eh * s};
+  SDL_FRect r{(w - ew * s) / 2, desp + (h - eh * s) / 2, ew * s, eh * s};
   SDL_RenderTexture(render_, texJuego_, nullptr, &r);
 }
 
 void App::dibujar() {
   SDL_SetRenderDrawColor(render_, 0, 0, 0, 255);
   SDL_RenderClear(render_);
-  if (modo_ == Modo::Jugando || modo_ == Modo::Pausa) dibujarJuego();
+  constexpr double kDuracionTransicion = 0.45;
+  double avance = progresoTransicion(reloj_ - transInicio_, kDuracionTransicion);
+  if (trans_ != Transicion::Ninguna && avance >= 1.0) {
+    if (trans_ == Transicion::Salir && !emu_ && texJuego_) {
+      SDL_DestroyTexture(texJuego_);
+      texJuego_ = nullptr;
+    }
+    trans_ = Transicion::Ninguna;
+  }
+  if ((modo_ == Modo::Jugando || modo_ == Modo::Pausa) && trans_ != Transicion::Entrar) dibujarJuego();
 
   ImGuiIO& io = ImGui::GetIO();
   if (modo_ == Modo::Jugando) io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
@@ -676,6 +758,18 @@ void App::dibujar() {
       } else if (a.tipo == AccionBiblioteca::QuitarPortada) {
         if (const Juego* j = bib_->buscar(a.id)) tema_.olvidarPortada(bib_->rutaPortada(*j));
         bib_->quitarPortada(a.id);
+      } else if (a.tipo == AccionBiblioteca::AgregarFondo) {
+        abrirDialogoFondo();
+      } else if (a.tipo == AccionBiblioteca::QuitarFondo) {
+        quitarFondoPropio(datos_ / "Fondos", a.id);
+        tema_.recargarFondos();
+        ajustes_.fondo = tema_.nombreFondo();
+        guardarAjustes(datos_, ajustes_);
+      } else if (a.tipo == AccionBiblioteca::MovimientoFondo) {
+        ajustes_.fondoEnMovimiento = !ajustes_.fondoEnMovimiento;
+        tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
+        vistaBib_.fondoEnMovimiento = ajustes_.fondoEnMovimiento;
+        guardarAjustes(datos_, ajustes_);
       } else if (a.tipo == AccionBiblioteca::ElegirFondo) {
         tema_.elegirFondo(a.id);
         ajustes_.fondo = tema_.nombreFondo();
@@ -714,6 +808,8 @@ void App::dibujar() {
       bool cerrar = dibujarAjustes(ajustes_, vistaAjustes_, tema_);
       if (volumenAntes != ajustes_.volumen) aplicarVolumen();
       if (ajustes_.idioma != codigoDeIdioma(idiomaActual())) fijarIdioma(idiomaDeCodigo(ajustes_.idioma));
+      tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
+      vistaBib_.fondoEnMovimiento = ajustes_.fondoEnMovimiento;
       if (pcAntes != ajustes_.pantallaCompleta) aplicarPantallaCompleta();
       if (cerrar) {
         guardarAjustes(datos_, ajustes_);
@@ -722,6 +818,12 @@ void App::dibujar() {
       break;
     }
     case Modo::Jugando:
+      if (trans_ == Transicion::Entrar) {  // la biblioteca se ve debajo mientras el juego sube
+        InfoMusica info;
+        info.canciones = musica_->canciones();
+        info.actual = cancionActual_;
+        dibujarBiblioteca(*bib_, vistaBib_, tema_, info);
+      }
       break;
   }
 
@@ -729,6 +831,17 @@ void App::dibujar() {
   SDL_SetRenderScale(render_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
   ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), render_);
   SDL_SetRenderScale(render_, 1, 1);
+
+  if (trans_ != Transicion::Ninguna) {
+    int w, h;
+    SDL_GetRenderOutputSize(render_, &w, &h);
+    double visible = trans_ == Transicion::Entrar ? avance : 1.0 - avance;  // 1 = juego en pantalla
+    SDL_SetRenderDrawBlendMode(render_, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(render_, 0, 0, 0, (Uint8)(160 * visible));  // oscurece la biblioteca
+    SDL_FRect todo{0, 0, (float)w, (float)h};
+    SDL_RenderFillRect(render_, &todo);
+    dibujarPanelJuego((float)((1.0 - visible) * h));
+  }
 }
 
 // Efectos de sonido al pasar de una pantalla a otra.
@@ -759,6 +872,7 @@ int App::ejecutar() {
     double dt = (ahora - antes) / 1e9;
     antes = ahora;
     if (!op_.captura.empty()) dt = 1.0 / 60.0;  // capturas deterministas
+    reloj_ += dt;
     avanzarJuego(dt);
     actualizarMusica();
     dibujar();

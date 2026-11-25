@@ -72,3 +72,12 @@ TEST_CASE("ajustes: música") {
   CHECK(b.volumenMusica == 25);
   CHECK(b.cancion == u8"Canción ñ");
 }
+
+TEST_CASE("ajustes: fondo en movimiento") {
+  CarpetaTemporal t;
+  auto a = ajustesPredeterminados();
+  CHECK(a.fondoEnMovimiento);
+  a.fondoEnMovimiento = false;
+  guardarAjustes(t.ruta, a);
+  CHECK_FALSE(cargarAjustes(t.ruta).fondoEnMovimiento);
+}
