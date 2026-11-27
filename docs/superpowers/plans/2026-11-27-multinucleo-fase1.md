@@ -137,3 +137,17 @@
 - [ ] **Step 2:** `bash -n "Compilar en Mac.command"` → sin errores; revisar que las rutas con espacios estén entre comillas.
 - [ ] **Step 3:** Paquete Windows final `dist/BigNemu-v2.9.zip`; prueba de humo imposible en este entorno (Wine falla), se anota para que Esteban pruebe con un juego de cada consola.
 - [ ] **Step 4:** commit `mac: núcleos en la app`.
+
+### Task 8: Carpetas personalizadas (pedido de Esteban, 2026-11-27)
+
+Decisión de Claude (Esteban dejó elegir): se crea con **clic derecho en un espacio vacío de la biblioteca → "Nueva carpeta..."** y también con un chip **"+ Carpeta"** al final de la fila de carpetas, para quien use control o no conozca el clic derecho. Cada juego está en una carpeta o en ninguna, como en el explorador de archivos.
+
+**Files:**
+- Modify: `src/library/Biblioteca.{h,cpp}`, `src/ui/VistaBiblioteca.cpp`, `src/ui/Vistas.h`, `src/app/App.cpp`, `src/core/Idioma.cpp`
+- Test: `tests/test_carpetas.cpp`
+
+**Interfaces:**
+- Produces: `Juego.carpeta` (`std::string`, vacío = sin carpeta); `Resultado Biblioteca::crearCarpeta(const std::string& nombre);` `bool renombrarCarpeta(const std::string& vieja, const std::string& nueva);` `bool borrarCarpeta(const std::string& nombre);` (los juegos quedan sin carpeta, no se borran) `bool moverACarpeta(const std::string& id, const std::string& carpeta);` `const std::vector<std::string>& carpetas() const;` `listar(filtro, orden, consola, std::optional<std::string> carpeta)`.
+
+- [ ] **Step 1: Pruebas que fallan:** crear dos carpetas y releer el json las conserva en orden, aunque estén vacías; nombre vacío, solo espacios o repetido (sin importar mayúsculas) se rechaza con error legible; mover un juego y listar por carpeta lo devuelve solo a él; renombrar mueve sus juegos; borrar deja los juegos en la biblioteca sin carpeta; un `biblioteca.json` de la v2.8 (sin carpetas) se lee igual.
+- [ ] **Step 2:** FAIL. **Step 3:** implementar; fila de chips bajo la barra: "Todos" + carpetas + "+ Carpeta"; clic derecho en un chip: Renombrar / Borrar carpeta; menú del juego: "Mover a carpeta" con submenú (y "Sacar de la carpeta"); popup modal para escribir el nombre. **Step 4:** PASS + capturas. **Step 5:** commit `biblioteca: carpetas personalizadas`.
