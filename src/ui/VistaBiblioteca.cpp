@@ -375,17 +375,6 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::SetTooltip(T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
   }
 
-  // ---- Mensaje temporal ----
-  double ahora = ImGui::GetTime();
-  if (!e.mensaje.empty() && ahora < e.mensajeHasta) {
-    ImVec2 ts = ImGui::CalcTextSize(e.mensaje.c_str());
-    ImVec2 p(vp->Pos.x + 20 * dpi, vp->Pos.y + vp->Size.y - ts.y - 34 * dpi);
-    ImDrawList* fg = ImGui::GetForegroundDrawList();
-    fg->AddRectFilled(ImVec2(p.x - 12 * dpi, p.y - 8 * dpi), ImVec2(p.x + ts.x + 12 * dpi, p.y + ts.y + 8 * dpi),
-                      colorIm(c.panel), 10 * dpi);
-    fg->AddText(p, colorIm(c.texto), e.mensaje.c_str());
-  }
-
   // ---- Confirmar eliminación ----
   if (!e.confirmarEliminar.empty()) ImGui::OpenPopup(T("Quitar juego"));
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -419,4 +408,19 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   ImGui::End();
   if (accion.tipo == AccionBiblioteca::Jugar) tema.sonar("elegir");
   return accion;
+}
+
+// Aviso temporal abajo a la izquierda; se dibuja en todas las pantallas (también jugando).
+void dibujarAviso(const EstadoVistaBiblioteca& e, Tema& tema) {
+  double ahora = ImGui::GetTime();
+  if (e.mensaje.empty() || ahora >= e.mensajeHasta) return;
+  const ColoresTema& c = tema.config().colores;
+  const ImGuiViewport* vp = ImGui::GetMainViewport();
+  float dpi = tema.escalaDpi();
+  ImVec2 ts = ImGui::CalcTextSize(e.mensaje.c_str());
+  ImVec2 p(vp->Pos.x + 20 * dpi, vp->Pos.y + vp->Size.y - ts.y - 34 * dpi);
+  ImDrawList* fg = ImGui::GetForegroundDrawList();
+  fg->AddRectFilled(ImVec2(p.x - 12 * dpi, p.y - 8 * dpi), ImVec2(p.x + ts.x + 12 * dpi, p.y + ts.y + 8 * dpi),
+                    colorIm(c.panel), 10 * dpi);
+  fg->AddText(p, colorIm(c.texto), e.mensaje.c_str());
 }

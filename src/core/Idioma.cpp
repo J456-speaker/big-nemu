@@ -113,7 +113,21 @@ const std::unordered_map<std::string, const char*>& tabla() {
       // Acerca de
       {"Programa", "Program"},
       {"Versión", "Version"},
-      {"Núcleo de emulación", "Emulation core"},
+      {"Núcleo GB / GBC / GBA", "GB / GBC / GBA core"},
+      {"Núcleo NES", "NES core"},
+      {"Traer juegos de una versión anterior...", "Bring games from an earlier version..."},
+      {"Elige la carpeta de GBUA Emulator (o su carpeta Datos) y se copian tus juegos, "
+       "partidas, portadas y canciones. No se borra ni se reemplaza nada.",
+       "Pick the GBUA Emulator folder (or its Datos folder) to copy your games, saves, covers and songs. "
+       "Nothing is deleted or replaced."},
+      {"Esa carpeta no tiene datos de una versión anterior. Elige la carpeta del programa viejo o su carpeta Datos.",
+       "That folder has no data from an earlier version. Pick the old program's folder or its Datos folder."},
+      {"control", "controller"},
+      {"Núcleo SNES", "SNES core"},
+      {"Núcleo N64", "N64 core"},
+      {"FCEUmm (llega en la versión 3)", "FCEUmm (coming in version 3)"},
+      {"Snes9x (llega en la versión 3)", "Snes9x (coming in version 3)"},
+      {"Mupen64Plus-Next (llega en la versión 3)", "Mupen64Plus-Next (coming in version 3)"},
       {"Consolas", "Consoles"},
       {"Formatos", "Formats"},
       {"Sistema", "System"},
@@ -166,6 +180,8 @@ const std::pair<const char*, const char*> kPrefijos[] = {
     {"Agregado: ", "Added: "},
     {"Canción agregada: ", "Song added: "},
     {"Se quitó ", "Removed "},
+    {"Control conectado: ", "Controller connected: "},
+    {"Control desconectado: ", "Controller disconnected: "},
 };
 
 }  // namespace

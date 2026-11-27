@@ -3,7 +3,7 @@
 # Uso: python3 scripts/icono.py
 from PIL import Image
 
-ORIGINAL = "arte-original/big-nemu-logo-original.png"
+ORIGINAL = "arte-original/big-nemu-logo-n-morada.png"  # sale de logo_n_morada.py
 
 im = Image.open(ORIGINAL).convert("RGBA")
 im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox())

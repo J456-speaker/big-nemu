@@ -10,9 +10,10 @@ IMÁGENES (PNG; usa transparencia donde la necesites)
   logo.png                   256 x 256     Logo arriba a la izquierda (se ve a 56 px de alto). Fondo transparente.
   tarjeta.png                360 x 400     Marco de cada juego en la lista.
   tarjeta-seleccionada.png   360 x 400     El mismo marco cuando el juego está seleccionado.
-  consola-gba.png            256 x 256     Ícono de Game Boy Advance dentro de la tarjeta.
-  consola-gbc.png            256 x 256     Ícono de Game Boy Color.
-  consola-gb.png             256 x 256     Ícono de Game Boy.
+  consola-gba.png            420 x 300     Portada de los juegos de GBA sin portada propia (la sigla).
+  consola-gbc.png            420 x 300     Lo mismo para Game Boy Color.
+  consola-gb.png             420 x 300     Lo mismo para Game Boy.
+  consola-nes.png, consola-snes.png, consola-n64.png   420 x 300   Listas para la versión 3.
   pausa.png                  800 x 900     Panel del menú de pausa. Se dibuja en "nueve partes":
                                            los 120 px de cada esquina se conservan y el centro se estira,
                                            así que pon los adornos en las esquinas y los bordes.

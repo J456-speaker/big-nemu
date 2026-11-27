@@ -39,6 +39,7 @@ struct InfoMusica {
   int volumen = 60;  // el menú puede cambiarlo (acción MusicaVolumen)
 };
 
+void dibujarAviso(const EstadoVistaBiblioteca& e, Tema& tema);
 AccionBiblioteca dibujarBiblioteca(const Biblioteca& b, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica);
 
 // ---- Pausa ----
@@ -52,6 +53,8 @@ struct EstadoVistaAjustes {
   int teclaCapturada = -1;       // lo llena la app con la siguiente tecla
   int botonCapturado = -1;       // lo llena la app con el siguiente botón del control
   std::string carpetaDatos;      // para la pestaña "Acerca de"
+  bool pedirImportar = false;
+  bool abrirAcercaDe = false;    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
 };
 // Devuelve true cuando la persona cierra la ventana de ajustes.
 bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema);

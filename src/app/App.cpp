@@ -13,6 +13,7 @@
 #include "audio/Musica.h"
 #include "core/Fondos.h"
 #include "core/Idioma.h"
+#include "core/Importar.h"
 #include "core/Incluidos.h"
 #include "emu/Emulador.h"
 #include "emu/Ritmo.h"
@@ -78,6 +79,7 @@ class App {
   void abrirDialogoAgregar();
   void jugar(const std::string& id);
   void salirDelJuego();
+  void avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido);
   void actualizarEspacios();
   void aplicarPantallaCompleta();
   void aplicarVolumen();
@@ -110,6 +112,9 @@ class App {
   double reloj_ = 0, transInicio_ = 0;
   int juegoAncho_ = 0, juegoAlto_ = 0;
   std::vector<fs::path> pendientesFondo_;
+  std::vector<fs::path> pendientesImportar_;
+  void abrirDialogoImportar();
+  void importarAnteriores(const fs::path& carpeta);
   void dibujarPanelJuego(float desplazamiento);
   void abrirDialogoFondo();
   Modo modoAnterior_ = Modo::Biblioteca;
@@ -282,6 +287,10 @@ bool App::iniciar() {
   }
   if (op_.captura == "pausa" && emu_) modo_ = Modo::Pausa;
   if (op_.captura == "ajustes") modo_ = Modo::Ajustes;
+  if (op_.captura == "acerca") {
+    modo_ = Modo::Ajustes;
+    vistaAjustes_.abrirAcercaDe = true;
+  }
   return true;
 }
 
@@ -478,6 +487,38 @@ void App::abrirDialogoFondo() {
       this, ventana_, filtros, 1, nullptr, true);
 }
 
+void App::abrirDialogoImportar() {
+  if (dialogoAbierto_) return;
+  dialogoAbierto_ = true;
+  SDL_ShowOpenFolderDialog(
+      [](void* yo, const char* const* lista, int) {
+        auto* app = static_cast<App*>(yo);
+        std::lock_guard<std::mutex> l(app->mutexPendientes_);
+        app->dialogoAbierto_ = false;
+        if (lista && *lista) app->pendientesImportar_.push_back(fs::u8path(*lista));
+      },
+      this, ventana_, nullptr, false);
+}
+
+void App::importarAnteriores(const fs::path& carpeta) {
+  ResultadoImportar r = importarDatosAnteriores(carpeta, *bib_, *musica_);
+  if (!r.encontrado) {
+    vistaBib_.avisar(T("Esa carpeta no tiene datos de una versión anterior. Elige la carpeta del programa viejo o su carpeta Datos."),
+                     ImGui::GetTime());
+    tema_.sonar("error");
+    return;
+  }
+  bib_ = std::make_unique<Biblioteca>(datos_);  // recarga para que se vean las portadas traídas
+  std::string m = idiomaActual() == Idioma::EN
+                      ? "Done: " + std::to_string(r.juegos) + " games, " + std::to_string(r.partidas) +
+                            " saves and " + std::to_string(r.canciones) + " songs brought over."
+                      : "Listo: se trajeron " + std::to_string(r.juegos) + " juegos, " + std::to_string(r.partidas) +
+                            " partidas y " + std::to_string(r.canciones) + " canciones.";
+  vistaBib_.avisar(m, ImGui::GetTime());
+  tema_.sonar("agregado");
+  if (cancionActual_.empty() && !musica_->canciones().empty()) reproducir(musica_->canciones()[0]);
+}
+
 void App::abrirDialogoMusica() {
   if (dialogoAbierto_) return;
   dialogoAbierto_ = true;
@@ -516,11 +557,15 @@ void App::procesarEventos() {
         if (ev.drop.data) soltados.push_back(fs::u8path(ev.drop.data));
         break;
       case SDL_EVENT_GAMEPAD_ADDED:
-        if (SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which)) controles_.push_back(g);
+        if (SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which)) {
+          controles_.push_back(g);
+          avisarControl(u8"Control conectado: ", g, "agregado");
+        }
         break;
       case SDL_EVENT_GAMEPAD_REMOVED:
         for (auto it = controles_.begin(); it != controles_.end(); ++it) {
           if (SDL_GetGamepadID(*it) == ev.gdevice.which) {
+            avisarControl(u8"Control desconectado: ", *it, "volver");
             SDL_CloseGamepad(*it);
             controles_.erase(it);
             if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
@@ -586,6 +631,12 @@ void App::procesarEventos() {
     std::lock_guard<std::mutex> l(mutexPendientes_);
     fondosNuevos.swap(pendientesFondo_);
   }
+  std::vector<fs::path> aImportar;
+  {
+    std::lock_guard<std::mutex> l(mutexPendientes_);
+    aImportar.swap(pendientesImportar_);
+  }
+  for (const auto& c : aImportar) importarAnteriores(c);
   for (auto it = soltados.begin(); it != soltados.end();) {  // los .mp3 soltados van a la música
     std::string e = it->extension().u8string();
     std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -686,6 +737,12 @@ void App::dibujarPanelJuego(float desp) {
   if (ajustes_.escala >= 2) s = std::min(s, (float)ajustes_.escala);
   SDL_FRect r{(w - ew * s) / 2, desp + (h - eh * s) / 2, ew * s, eh * s};
   SDL_RenderTexture(render_, texJuego_, nullptr, &r);
+}
+
+void App::avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido) {
+  const char* nombre = SDL_GetGamepadName(g);
+  vistaBib_.avisar(Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control"))), ImGui::GetTime());
+  tema_.sonar(sonido);
 }
 
 void App::dibujar() {
@@ -810,6 +867,10 @@ void App::dibujar() {
       int volumenAntes = ajustes_.volumen;
       bool pcAntes = ajustes_.pantallaCompleta;
       bool cerrar = dibujarAjustes(ajustes_, vistaAjustes_, tema_);
+      if (vistaAjustes_.pedirImportar) {
+        vistaAjustes_.pedirImportar = false;
+        abrirDialogoImportar();
+      }
       if (volumenAntes != ajustes_.volumen) aplicarVolumen();
       if (ajustes_.idioma != codigoDeIdioma(idiomaActual())) fijarIdioma(idiomaDeCodigo(ajustes_.idioma));
       tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
@@ -831,6 +892,7 @@ void App::dibujar() {
       break;
   }
 
+  dibujarAviso(vistaBib_, tema_);
   ImGui::Render();
   SDL_SetRenderScale(render_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
   ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), render_);

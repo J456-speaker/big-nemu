@@ -21,7 +21,10 @@ std::vector<std::pair<std::string, std::string>> infoPrograma() {
   return {
       {"Programa", kNombre},
       {"Versión", kVersion},
-      {u8"Núcleo de emulación", std::string(projectName) + " " + projectVersion},
+      {u8"Núcleo GB / GBC / GBA", std::string(projectName) + " " + projectVersion},
+      {u8"Núcleo NES", u8"FCEUmm (llega en la versión 3)"},
+      {u8"Núcleo SNES", u8"Snes9x (llega en la versión 3)"},
+      {u8"Núcleo N64", u8"Mupen64Plus-Next (llega en la versión 3)"},
       {"Consolas", "Game Boy, Game Boy Color y Game Boy Advance"},
       {"Formatos", ".gba, .gb, .gbc y .zip"},
       {"BIOS", "Incluido en mGBA (no hace falta el de Nintendo)"},

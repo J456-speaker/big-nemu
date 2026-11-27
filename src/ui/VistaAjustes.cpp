@@ -1,3 +1,4 @@
+#include <utility>
 #include "core/Info.h"
 #include "input/Controles.h"
 #include "ui/Vistas.h"
@@ -77,6 +78,11 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::Checkbox(T("Suavizar la imagen del juego"), &a.suavizado);
       ImGui::Checkbox(T("Fondo en movimiento"), &a.fondoEnMovimiento);
       ImGui::Spacing();
+      if (ImGui::Button(T("Traer juegos de una versión anterior..."), ImVec2(-1, 0))) e.pedirImportar = true;
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T("Elige la carpeta de GBUA Emulator (o su carpeta Datos) y se copian tus juegos, "
+                                  "partidas, portadas y canciones. No se borra ni se reemplaza nada."));
+      ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
       ImGui::TextWrapped(T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));
       ImGui::PopStyleColor();
@@ -119,7 +125,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       }
       ImGui::EndTabItem();
     }
-    if (ImGui::BeginTabItem(T("Acerca de"))) {
+    if (ImGui::BeginTabItem(T("Acerca de"), nullptr, std::exchange(e.abrirAcercaDe, false) ? ImGuiTabItemFlags_SetSelected : 0)) {
       // Área con desplazamiento para que nada quede detrás del botón T("Listo")
       ImGui::BeginChild("##acerca", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 12 * dpi)));
       ImGui::Spacing();

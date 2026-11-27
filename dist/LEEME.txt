@@ -1,6 +1,6 @@
 BIG NEMU
 =============
-Versión 2.6 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.7 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Big Nemu).
@@ -34,7 +34,7 @@ CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
   F11 ............ Pantalla completa
 
 CONTROL (Xbox o genérico)
-  Se detecta solo al conectarlo. Cruceta o stick izquierdo para moverte,
+  Se detecta solo al conectarlo y aparece un aviso abajo con su nombre. Cruceta o stick izquierdo para moverte,
   botón A para elegir y B para volver. Select + Start a la vez (o el botón
   central Guía / Xbox) abre la pausa.
   En la biblioteca también te mueves con la cruceta, A abre el juego e Y lo quita.
@@ -72,8 +72,9 @@ ROM HACKS
   el archivo resultante.
 
 SI VIENES DE GBUA EMULATOR O DE UNA VERSIÓN ANTERIOR
-  Cierra el programa viejo y copia su carpeta "Datos" junto a BigNemu.exe.
-  Así conservas tus juegos, partidas, portadas y canciones.
+  Abre Ajustes > General > "Traer juegos de una versión anterior..." y elige la carpeta
+  del programa viejo (o su carpeta Datos). Se copian tus juegos, partidas, portadas y
+  canciones; no se borra ni se reemplaza nada.
 
 TUS DATOS
   Todo queda en la carpeta "Datos", junto al programa:

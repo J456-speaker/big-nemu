@@ -1,6 +1,6 @@
 BIG NEMU PARA MAC
 ======================
-Versión 2.6 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.7 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR
@@ -37,7 +37,8 @@ CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
   Cmd + Ctrl + F . Pantalla completa (F11 también, si tu teclado lo permite)
 
 CONTROL
-  Funcionan los de Xbox, PlayStation y genéricos por Bluetooth o USB.
+  Funcionan los de Xbox, PlayStation y genéricos por Bluetooth o USB. Al conectarlo
+  aparece un aviso abajo con su nombre.
   Select + Start a la vez abre la pausa.
 
 MÚSICA, FONDOS Y ARTE

@@ -11,6 +11,6 @@ ditto "$APP" "$S/Big Nemu.app"
 cp dist/LEEME-MAC.txt "$S/LEEME.txt"
 cp dist/LICENCIAS.txt "$S/"
 mkdir -p dist
-rm -f dist/BigNemu-Mac-v2.6.zip
-(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Big Nemu" ../dist/BigNemu-Mac-v2.6.zip)
-ls -la dist/BigNemu-Mac-v2.6.zip
+rm -f dist/BigNemu-Mac-v2.7.zip
+(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Big Nemu" ../dist/BigNemu-Mac-v2.7.zip)
+ls -la dist/BigNemu-Mac-v2.7.zip
