@@ -3,7 +3,7 @@
 Fecha: 2026-11-27 · Estado: borrador para aprobación de Esteban
 
 ## Intención
-Esteban quiere que Big Nemu (antes Big Nemu; nombre, logo y canción cambiados en la v2.6) deje de ser solo de Game Boy y corra también NES, SNES y Nintendo 64, con la misma biblioteca y la misma experiencia fácil que ya tiene. Después vendrá una versión para celulares Android. Big Nemu se va a lanzar al público, completamente gratis, sin cobros ni microtransacciones.
+Esteban quiere que Big Nemu (antes GBUA Emulator; nombre, logo y canción cambiados en la v2.6) deje de ser solo de Game Boy y corra también NES, SNES y Nintendo 64, con la misma biblioteca y la misma experiencia fácil que ya tiene. Después vendrá una versión para celulares Android. Big Nemu se va a lanzar al público, completamente gratis, sin cobros ni microtransacciones.
 
 ## Consolas
 | Consola | PC (Windows) y Mac | Android (proyecto siguiente) |
