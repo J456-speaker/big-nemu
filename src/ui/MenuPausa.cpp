@@ -1,3 +1,4 @@
+#include "ui/BotonAnimado.h"
 #include "ui/Vistas.h"
 
 AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::array<bool, 4>& ocupado, Tema& tema) {
@@ -37,7 +38,7 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
 
   ImVec2 boton(ancho, 0);
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button(T("Continuar"), boton)) accion = AccionPausa::Continuar;
+  if (BotonAnimado(T("Continuar"), boton)) accion = AccionPausa::Continuar;
   ImGui::PopStyleColor();
   if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere(-1);
 
@@ -51,16 +52,16 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
     snprintf(etiqueta, sizeof etiqueta, "%d%s##esp%d", i, ocupado[i - 1] ? "" : T(" (vacío)"), i);
     bool activo = espacio == i;
     if (activo) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-    if (ImGui::Button(etiqueta, ImVec2(w, 0))) espacio = i;
+    if (BotonAnimado(etiqueta, ImVec2(w, 0))) espacio = i;
     if (activo) ImGui::PopStyleColor();
   }
-  if (ImGui::Button(T("Guardar estado"), boton)) accion = AccionPausa::Guardar;
+  if (BotonAnimado(T("Guardar estado"), boton)) accion = AccionPausa::Guardar;
   ImGui::BeginDisabled(!ocupado[espacio - 1]);
-  if (ImGui::Button(T("Cargar estado"), boton)) accion = AccionPausa::Cargar;
+  if (BotonAnimado(T("Cargar estado"), boton)) accion = AccionPausa::Cargar;
   ImGui::EndDisabled();
   ImGui::Spacing();
-  if (ImGui::Button(T("Reiniciar"), boton)) accion = AccionPausa::Reiniciar;
-  if (ImGui::Button(T("Volver a la biblioteca"), boton)) accion = AccionPausa::Salir;
+  if (BotonAnimado(T("Reiniciar"), boton)) accion = AccionPausa::Reiniciar;
+  if (BotonAnimado(T("Volver a la biblioteca"), boton)) accion = AccionPausa::Salir;
   ImGui::End();
   return accion;
 }

@@ -1,6 +1,6 @@
 BIG NEMU
 =============
-Versión 2.7 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.8 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Big Nemu).

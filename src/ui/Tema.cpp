@@ -69,15 +69,19 @@ void dibujarNueveCortes(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, floa
                    ImVec2(us[i + 1], vs[j + 1]));
 }
 
-void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte) {
+void rectContenido(SDL_Texture* t, ImVec2 a, ImVec2 b, ImVec2& ca, ImVec2& cb) {
   float tw, th;
   SDL_GetTextureSize(t, &tw, &th);
-  float rw = b.x - a.x, rh = b.y - a.y;
-  float s = std::min(rw / tw, rh / th);
+  float s = std::min((b.x - a.x) / tw, (b.y - a.y) / th);
   ImVec2 c((a.x + b.x) / 2, (a.y + b.y) / 2);
-  ImVec2 m(tw * s / 2, th * s / 2);
-  dl->AddImage(refTextura(t), ImVec2(c.x - m.x, c.y - m.y), ImVec2(c.x + m.x, c.y + m.y), ImVec2(0, 0),
-               ImVec2(1, 1), tinte);
+  ca = ImVec2(c.x - tw * s / 2, c.y - th * s / 2);
+  cb = ImVec2(c.x + tw * s / 2, c.y + th * s / 2);
+}
+
+void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte) {
+  ImVec2 ca, cb;
+  rectContenido(t, a, b, ca, cb);
+  dl->AddImage(refTextura(t), ca, cb, ImVec2(0, 0), ImVec2(1, 1), tinte);
 }
 
 Tema::~Tema() { liberar(); }

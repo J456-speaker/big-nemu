@@ -1,6 +1,7 @@
 #include <utility>
 #include "core/Info.h"
 #include "input/Controles.h"
+#include "ui/BotonAnimado.h"
 #include "ui/Vistas.h"
 
 namespace {
@@ -78,7 +79,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::Checkbox(T("Suavizar la imagen del juego"), &a.suavizado);
       ImGui::Checkbox(T("Fondo en movimiento"), &a.fondoEnMovimiento);
       ImGui::Spacing();
-      if (ImGui::Button(T("Traer juegos de una versión anterior..."), ImVec2(-1, 0))) e.pedirImportar = true;
+      if (BotonAnimado(T("Traer juegos de una versión anterior..."), ImVec2(-1, 0))) e.pedirImportar = true;
       if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", T("Elige la carpeta de GBUA Emulator (o su carpeta Datos) y se copian tus juegos, "
                                   "partidas, portadas y canciones. No se borra ni se reemplaza nada."));
@@ -104,13 +105,13 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
           ImGui::TextUnformatted(T(n.c_str()));
           ImGui::TableNextColumn();
           std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : nombreTecla(a.teclas[n]);
-          if (ImGui::Button((t + "##k").c_str(), ImVec2(-1, 0))) {
+          if (BotonAnimado((t + "##k").c_str(), ImVec2(-1, 0))) {
             e.esperandoTecla = n;
             e.esperandoControl.clear();
           }
           ImGui::TableNextColumn();
           std::string g = e.esperandoControl == n ? T("Presiona un botón...") : nombreBotonControl(a.botonesControl[n]);
-          if (ImGui::Button((g + "##g").c_str(), ImVec2(-1, 0))) {
+          if (BotonAnimado((g + "##g").c_str(), ImVec2(-1, 0))) {
             e.esperandoControl = n;
             e.esperandoTecla.clear();
           }
@@ -118,7 +119,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
         }
         ImGui::EndTable();
       }
-      if (ImGui::Button(T("Restaurar predeterminados"))) {
+      if (BotonAnimado(T("Restaurar predeterminados"))) {
         Ajustes d = ajustesPredeterminados();
         a.teclas = d.teclas;
         a.botonesControl = d.botonesControl;
@@ -155,9 +156,9 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::TextUnformatted(T("Tus juegos y partidas se guardan en:"));
       ImGui::PopStyleColor();
       ImGui::TextWrapped("%s", e.carpetaDatos.c_str());
-      if (ImGui::Button(T("Abrir carpeta de datos"))) SDL_OpenURL(urlDeArchivo(e.carpetaDatos).c_str());
+      if (BotonAnimado(T("Abrir carpeta de datos"))) SDL_OpenURL(urlDeArchivo(e.carpetaDatos).c_str());
       ImGui::SameLine();
-      if (ImGui::Button(T("Sitio de mGBA"))) SDL_OpenURL("https://mgba.io/");
+      if (BotonAnimado(T("Sitio de mGBA"))) SDL_OpenURL("https://mgba.io/");
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
       ImGui::TextWrapped("%s", T("La emulación es obra de mGBA, de Vicki Pfau (endrift) y colaboradores, con licencia "
@@ -172,7 +173,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
 
   ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetFrameHeight() - ImGui::GetStyle().WindowPadding.y);
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button(T("Listo"), ImVec2(-1, 0))) cerrar = true;
+  if (BotonAnimado(T("Listo"), ImVec2(-1, 0))) cerrar = true;
   ImGui::PopStyleColor();
   ImGui::End();
   return cerrar;

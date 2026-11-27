@@ -78,4 +78,6 @@ void dibujarCubriendo(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 
 // se estira. borde = tamaño de la esquina en la imagen; destino = tamaño en pantalla.
 void dibujarNueveCortes(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, float borde, float destino);
 // Dibuja la textura dentro del rectángulo manteniendo proporción.
+// Rectángulo donde dibujarContenido pone la imagen (ajustada sin recortar y centrada).
+void rectContenido(SDL_Texture* t, ImVec2 a, ImVec2 b, ImVec2& ca, ImVec2& cb);
 void dibujarContenido(ImDrawList* dl, SDL_Texture* t, ImVec2 a, ImVec2 b, ImU32 tinte = IM_COL32_WHITE);

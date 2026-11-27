@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ui/BotonAnimado.h"
 #include "ui/Vistas.h"
 
 namespace {
@@ -54,7 +55,7 @@ void textoEnCaja(ImDrawList* dl, const char* t, ImVec2 a, float ancho, int maxLi
 }
 
 void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool seleccionada, Tema& tema, float dpi,
-                    SDL_Texture* portada) {
+                    SDL_Texture* portada, float sello) {
   const ColoresTema& c = tema.config().colores;
   SDL_Texture* marco = tema.imagen(seleccionada ? "tarjeta-seleccionada" : "tarjeta");
   if (!marco && seleccionada) marco = tema.imagen("tarjeta");
@@ -71,6 +72,20 @@ void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool sel
   ImVec2 ia(a.x + pad, a.y + pad), ib(b.x - pad, a.y + (b.y - a.y) * 0.62f);
   if (portada) {
     dibujarContenido(dl, portada, ia, ib);
+    // Con portada propia, la sigla de la consola aparece chiquita en una esquina al pasar el cursor.
+    SDL_Texture* icono = tema.imagen(imagenConsola(j.consola));
+    if (sello > 0.01f && icono) {
+      ImVec2 ca, cb;
+      rectContenido(portada, ia, ib, ca, cb);
+      float alto = 26 * dpi, m = 6 * dpi, sube = 4 * dpi * (1 - sello);
+      float tw, th;
+      SDL_GetTextureSize(icono, &tw, &th);
+      ImVec2 sa(ca.x + m, cb.y - m - alto + sube);
+      ImVec2 sb(sa.x + alto * tw / th, sa.y + alto);
+      dl->AddRectFilled(ImVec2(sa.x + 1, sa.y + 2), ImVec2(sb.x + 1, sb.y + 2), IM_COL32(0, 0, 0, (int)(90 * sello)),
+                        5 * dpi);
+      dibujarContenido(dl, icono, sa, sb, IM_COL32(255, 255, 255, (int)(255 * sello)));
+    }
   } else if (SDL_Texture* icono = tema.imagen(imagenConsola(j.consola))) {
     dibujarContenido(dl, icono, ia, ib);
   } else {
@@ -110,10 +125,10 @@ void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, f
   if (!m.canciones.empty()) {
     float b = (ancho - ImGui::GetStyle().ItemSpacing.x) / 2;
     ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-    if (ImGui::Button(m.sonando ? T("Pausar") : T("Reproducir"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaPausar;
+    if (BotonAnimado(m.sonando ? T("Pausar") : T("Reproducir"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaPausar;
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    if (ImGui::Button(T("Siguiente"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
+    if (BotonAnimado(T("Siguiente"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
     ImGui::SetNextItemWidth(ancho);
     if (ImGui::SliderInt("##volmus", &m.volumen, 0, 100, T("Volumen %d%%"))) accion.tipo = AccionBiblioteca::MusicaVolumen;
     ImGui::Spacing();
@@ -129,7 +144,7 @@ void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, f
     }
     ImGui::EndChild();
   }
-  if (ImGui::Button(T("Agregar canciones (.mp3)"), ImVec2(ancho, 0))) accion.tipo = AccionBiblioteca::AgregarMusica;
+  if (BotonAnimado(T("Agregar canciones (.mp3)"), ImVec2(ancho, 0))) accion.tipo = AccionBiblioteca::AgregarMusica;
 }
 }  // namespace
 
@@ -208,17 +223,17 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::Combo("##orden", &orden, ordenes, 2)) e.orden = orden == 0 ? Orden::Recientes : Orden::Nombre;
   ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-  if (ImGui::Button(T("Agregar juegos"), ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
+  if (BotonAnimado(T("Agregar juegos"), ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
   ImGui::PopStyleColor();
   ImGui::SameLine();
-  if (ImGui::Button(T("Música"), ImVec2(anchoMusica, 0))) ImGui::OpenPopup("##musica");
+  if (BotonAnimado(T("Música"), ImVec2(anchoMusica, 0))) ImGui::OpenPopup("##musica");
   if (ImGui::BeginPopup("##musica")) {
     menuMusica(musica, accion, c, dpi);
     ImGui::EndPopup();
   }
   ImGui::SameLine();
   if (hayFondos) {
-    if (ImGui::Button(T("Fondo"), ImVec2(anchoFondo, 0))) ImGui::OpenPopup("##fondos");
+    if (BotonAnimado(T("Fondo"), ImVec2(anchoFondo, 0))) ImGui::OpenPopup("##fondos");
     if (ImGui::BeginPopup("##fondos")) {
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
       ImGui::TextUnformatted(T("Elige un fondo"));
@@ -246,16 +261,16 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       bool mov = e.fondoEnMovimiento;
       if (ImGui::Checkbox(T("Fondo en movimiento"), &mov)) accion.tipo = AccionBiblioteca::MovimientoFondo;
       if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Acerca el fondo despacio y agrega partículas de luz. Los GIF animados se mueven siempre."));
-      if (ImGui::Button(T("Agregar fondo..."), ImVec2(anchoLista, 0))) accion.tipo = AccionBiblioteca::AgregarFondo;
+      if (BotonAnimado(T("Agregar fondo..."), ImVec2(anchoLista, 0))) accion.tipo = AccionBiblioteca::AgregarFondo;
       ImGui::EndPopup();
     }
     ImGui::SameLine();
   }
-  if (ImGui::Button(idiomaActual() == Idioma::ES ? "ES##idioma" : "EN##idioma", ImVec2(anchoIdioma, 0)))
+  if (BotonAnimado(idiomaActual() == Idioma::ES ? "ES##idioma" : "EN##idioma", ImVec2(anchoIdioma, 0)))
     accion.tipo = AccionBiblioteca::CambiarIdioma;
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cambiar idioma"));
   ImGui::SameLine();
-  if (ImGui::Button(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
+  if (BotonAnimado(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
 
   // ---- Rejilla de juegos ----
@@ -278,7 +293,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::Spacing();
       float bw = 300 * dpi;
       ImGui::SetCursorPosX(std::max(0.f, (area.x - bw) / 2));
-      if (ImGui::Button(T("Descargar juegos gratis"), ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
+      if (BotonAnimado(T("Descargar juegos gratis"), ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     }
   } else {
     float tw = kTarjetaAncho * dpi, th = kTarjetaAlto * dpi, gap = 18 * dpi;
@@ -325,13 +340,12 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
         ImGui::EndPopup();
       }
       bool sel = encima || foco || e.seleccionado == j.id;
+      float t = animarUltimo(pulsado, 14 * dpi);  // crece suave al pasar el cursor y late al tocarla
       ImVec2 b(a.x + tw, a.y + th);
-      if (sel) {
-        float s = 4 * dpi;  // pequeño realce al seleccionar
-        a = ImVec2(a.x - s, a.y - s);
-        b = ImVec2(b.x + s, b.y + s);
-      }
-      dibujarTarjeta(dl, j, a, b, sel, tema, dpi, tienePortada ? tema.portada(bib.rutaPortada(j)) : nullptr);
+      float s = 4 * dpi * std::max(t, e.seleccionado == j.id ? 1.f : 0.f);  // pequeño realce
+      a = ImVec2(a.x - s, a.y - s);
+      b = ImVec2(b.x + s, b.y + s);
+      dibujarTarjeta(dl, j, a, b, sel, tema, dpi, tienePortada ? tema.portada(bib.rutaPortada(j)) : nullptr, t);
       ImGui::PopID();
       // Tarjeta que mostrará el botón "Portada": la que está bajo el mouse; si no, la elegida
       ImVec2 a0 = ImGui::GetItemRectMin();
@@ -355,7 +369,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * dpi, 3 * dpi));
       ImGui::PushStyleColor(ImGuiCol_Button, colorVec((c.panel & 0xFFFFFF00) | 0xD0));
       ImGui::PushID(idBoton.c_str());
-      if (ImGui::Button(etiqueta, ImVec2(bw, 0))) accion = {AccionBiblioteca::PonerPortada, idBoton};
+      if (BotonAnimado(etiqueta, ImVec2(bw, 0))) accion = {AccionBiblioteca::PonerPortada, idBoton};
       ImGui::PopID();
       ImGui::PopStyleColor();
       ImGui::PopStyleVar();
@@ -370,7 +384,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     float bw = ts.x + ImGui::GetStyle().FramePadding.x * 2 + 8 * dpi;
     ImGui::SetCursorScreenPos(ImVec2(vp->Pos.x + vp->Size.x - bw - 20 * dpi,
                                      vp->Pos.y + vp->Size.y - ImGui::GetFrameHeight() - 20 * dpi));
-    if (ImGui::Button(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
+    if (BotonAnimado(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     if (ImGui::IsItemHovered())
       ImGui::SetTooltip(T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
   }
@@ -389,13 +403,13 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::TextUnformatted(T("Tus partidas guardadas se conservan."));
       ImGui::PopStyleColor();
       ImGui::Spacing();
-      if (ImGui::Button(T("Quitar"), ImVec2(140 * dpi, 0))) {
+      if (BotonAnimado(T("Quitar"), ImVec2(140 * dpi, 0))) {
         accion = {AccionBiblioteca::Eliminar, j->id};
         e.confirmarEliminar.clear();
         ImGui::CloseCurrentPopup();
       }
       ImGui::SameLine();
-      if (ImGui::Button(T("Cancelar"), ImVec2(140 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
+      if (BotonAnimado(T("Cancelar"), ImVec2(140 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
           ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight)) {
         e.confirmarEliminar.clear();
         ImGui::CloseCurrentPopup();
