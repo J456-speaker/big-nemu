@@ -69,7 +69,7 @@ TEST_CASE("transición: empieza en 0, termina en 1 y frena al final") {
 
 TEST_CASE("datos: se mudan a la carpeta con el nombre nuevo") {
   CarpetaTemporal t;
-  fs::path vieja = t.ruta / "Game Boy Ultra Advance", nueva = t.ruta / "GBUA Emulator";
+  fs::path vieja = t.ruta / "GBUA Emulator", nueva = t.ruta / "Big Nemu";
   fs::create_directories(vieja / "Partidas");
   escribirTodo(vieja / "Partidas" / "x.sav", {1, 2});
   CHECK(migrarCarpetaDatos(vieja, nueva));

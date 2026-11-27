@@ -14,7 +14,7 @@ dr_mp3 0.7.4 de David Reid (dominio público / MIT-0) - https://github.com/mackr
 Fuente Inter 4.1 de Rasmus Andersson (SIL Open Font License 1.1) - https://rsms.me/inter
   Se incluye en Tema/fuente.ttf; su licencia está en Tema/fuente-LICENCIA.txt.
 Arte del tema "Noche Retro": original, hecho para este programa.
-Canción "Ultra Advance - Tema del menú" y efectos de sonido: originales, hechos para este programa.
+Canción "Big Nemu - Plaza" y efectos de sonido: originales, hechos para este programa.
 µCity 1.3 de Antonio Niño Díaz (juego incluido): código GPL-3.0 o posterior, gráficos y música
   CC BY-SA 4.0. Es un programa aparte que el emulador solo carga. Su código fuente completo
   está en Incluidos/"uCity - codigo fuente v1.3.zip" y en https://github.com/AntonioND/ucity

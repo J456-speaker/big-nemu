@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleExecutable</key><string>GBUA Emulator</string>
+  <key>CFBundleExecutable</key><string>Big Nemu</string>
   <key>CFBundleIconFile</key><string>icono.icns</string>
-  <key>CFBundleIdentifier</key><string>cr.gbua.emulador</string>
+  <key>CFBundleIdentifier</key><string>cr.bignemu.emulador</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>GBUA Emulator</string>
-  <key>CFBundleDisplayName</key><string>GBUA Emulator</string>
+  <key>CFBundleName</key><string>Big Nemu</string>
+  <key>CFBundleDisplayName</key><string>Big Nemu</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.5</string>
   <key>CFBundleVersion</key><string>2.5</string>

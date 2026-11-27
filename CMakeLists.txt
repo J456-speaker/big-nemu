@@ -47,7 +47,7 @@ if(APPLE)
   target_sources(Emulador PRIVATE ${ICONO_MAC})
   set_target_properties(Emulador PROPERTIES
     MACOSX_BUNDLE ON
-    OUTPUT_NAME "GBUA Emulator"
+    OUTPUT_NAME "Big Nemu"
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/cmake/macos/Info.plist.in)
   # El arte va dentro de la app, en Contents/Resources/Tema
   add_custom_command(TARGET Emulador POST_BUILD
@@ -57,7 +57,7 @@ if(APPLE)
             "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Incluidos")
 endif()
 if(WIN32)
-  set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "GBUAEmulator")
+  set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "BigNemu")
   target_link_options(Emulador PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 

@@ -417,12 +417,12 @@ def tema_json():
 
 
 fondo()
-logo()
+# logo(): el logo ahora es el dibujo de Esteban (scripts/icono.py)
 tarjeta(False)
 tarjeta(True)
 consolas()
 pausa()
-icono()
+# icono(): ahora sale del logo de Esteban (scripts/icono.py)
 sonidos()
 tema_json()
 shutil.copy(FUENTE_MENU, SALIDA / "fuente.ttf")

@@ -166,21 +166,24 @@ bool App::iniciar() {
   base_ = b ? fs::u8path(b) : fs::current_path();
 #ifdef __APPLE__
   // En Mac la app no puede escribir dentro de sí misma: los datos van a
-  // ~/Library/Application Support/GBUA Emulator/
+  // ~/Library/Application Support/Big Nemu/
   if (op_.datos.empty()) {
-    char* pref = SDL_GetPrefPath(nullptr, "GBUA Emulator");
+    char* pref = SDL_GetPrefPath(nullptr, "Big Nemu");
     datos_ = pref ? fs::u8path(pref) : base_ / "Datos";
     SDL_free(pref);
-    // Versiones anteriores guardaban en "Game Boy Ultra Advance": se mudan una sola vez.
+    // Versiones anteriores guardaban con otro nombre: se mudan una sola vez (la más reciente primero).
     // SDL ya creó la carpeta nueva vacía; si sigue vacía, se quita para poder mudar la vieja.
     fs::path nueva = datos_;
     while (!nueva.empty() && nueva.filename().empty()) nueva = nueva.parent_path();  // sin "/" final
-    fs::path vieja = nueva.parent_path() / "Game Boy Ultra Advance";
     std::error_code ec;
-    if (fs::is_directory(vieja, ec) && fs::is_empty(nueva, ec)) {
-      fs::remove(nueva, ec);
-      migrarCarpetaDatos(vieja, nueva);
-      fs::create_directories(nueva, ec);
+    for (const char* nombreViejo : {"GBUA Emulator", "Game Boy Ultra Advance"}) {
+      fs::path vieja = nueva.parent_path() / nombreViejo;
+      if (fs::is_directory(vieja, ec) && fs::is_empty(nueva, ec)) {
+        fs::remove(nueva, ec);
+        migrarCarpetaDatos(vieja, nueva);
+        fs::create_directories(nueva, ec);
+        break;
+      }
     }
   } else {
     datos_ = op_.datos;
@@ -258,9 +261,10 @@ bool App::iniciar() {
   aplicarPantallaCompleta();
   aplicarVolumenMusica();
   {
-    bool antes = ajustes_.incluidosAgregados;
-    agregarIncluidos(base_ / "Incluidos", *bib_, *musica_, ajustes_);  // juego y canción de fábrica
-    if (antes != ajustes_.incluidosAgregados) guardarAjustes(datos_, ajustes_);
+    // juego y canción de fábrica (la canción también llega a quien actualiza)
+    int antes = ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0);
+    agregarIncluidos(base_ / "Incluidos", *bib_, *musica_, ajustes_);
+    if (antes != ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0)) guardarAjustes(datos_, ajustes_);
   }
   if (!musica_->canciones().empty()) {
     auto c = musica_->canciones();

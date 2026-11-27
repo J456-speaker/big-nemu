@@ -17,6 +17,7 @@ struct Ajustes {
   int volumenMusica = 60;      // 0..100
   std::string cancion;         // última canción (sin extensión)
   bool incluidosAgregados = false;
+  int musicaIncluida = 0;  // versión de la música incluida que ya se agregó (2 = Big Nemu - Plaza)
   std::string idioma = "es";       // "es" o "en"
   bool fondoEnMovimiento = true;   // acercamiento lento y partículas sobre el fondo  // ya se agregaron el juego y la canción de fábrica           // nombre del fondo elegido (sin extensión)
   std::map<std::string, int> teclas;          // botón -> SDL_Scancode

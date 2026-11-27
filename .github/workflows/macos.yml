@@ -16,7 +16,7 @@ jobs:
         run: build-macos/pruebas
       - name: Prueba de arranque (captura de la biblioteca)
         run: |
-          APPBIN="build-macos/GBUA Emulator.app/Contents/MacOS/GBUA Emulator"
+          APPBIN="build-macos/Big Nemu.app/Contents/MacOS/Big Nemu"
           SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura biblioteca captura.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
             --agregar third_party/roms/hello.gba --agregar third_party/roms/cpu_instrs.gb
           SDL_AUDIO_DRIVER=dummy "$APPBIN" --captura juego juego.bmp --datos "$RUNNER_TEMP/datos prueba ñ" \
@@ -26,8 +26,8 @@ jobs:
         run: scripts/empaquetar-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: GBUAEmulator-Mac
+          name: BigNemu-Mac
           path: |
-            dist/GBUAEmulator-Mac-v2.5.zip
+            dist/BigNemu-Mac-v2.6.zip
             captura.bmp
             juego.bmp

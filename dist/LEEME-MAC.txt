@@ -1,11 +1,11 @@
-GBUA EMULATOR PARA MAC
+BIG NEMU PARA MAC
 ======================
-Versión 2.5 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.6 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR
 1. Haz doble clic en el .zip para descomprimirlo.
-2. Arrastra "GBUA Emulator.app" a tu carpeta Aplicaciones.
+2. Arrastra "Big Nemu.app" a tu carpeta Aplicaciones.
 3. La primera vez, macOS lo va a bloquear porque la app no está firmada por Apple:
    - Ábrela con doble clic. Aparece un aviso; toca "OK" o "Listo".
    - Abre Ajustes del Sistema > Privacidad y seguridad. Baja hasta el final y toca
@@ -21,7 +21,7 @@ JUEGO Y MÚSICA DE FÁBRICA
    - µCity (MICROCITY en la biblioteca): un juego para construir ciudades de Game Boy
      Color, gratuito y de código abierto, de Antonio Niño Díaz. Su licencia (GPL-3.0) y
      su código fuente están en la carpeta Incluidos.
-   - "Ultra Advance - Tema del menú": una canción original hecha para este emulador.
+   - "Big Nemu - Plaza": una canción original y tranquila hecha para este emulador.
   Si los quitas, no vuelven a aparecer. Tus propias canciones se agregan con "Música".
 
 CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
@@ -73,6 +73,6 @@ ROM HACKS
 
 TUS DATOS
   En Mac todo se guarda en tu carpeta de usuario:
-    ~/Library/Application Support/GBUA Emulator/
+    ~/Library/Application Support/Big Nemu/
   (En Finder: menú Ir > Ir a la carpeta... y pega esa ruta.)
   Ahí están Juegos, Partidas, Estados y Musica. Para respaldar, copia esa carpeta.

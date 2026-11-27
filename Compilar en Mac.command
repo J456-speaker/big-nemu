@@ -1,11 +1,11 @@
 #!/bin/bash
-# GBUA Emulator: compila la app en esta Mac.
+# Big Nemu: compila la app en esta Mac.
 # Uso: abre Terminal, escribe "bash " (con espacio), arrastra este archivo a la ventana y presiona Return.
 cd "$(dirname "$0")"
 REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
-echo "== GBUA Emulator: compilando para Mac (script v2.4d) =="
+echo "== Big Nemu: compilando para Mac (script v2.6) =="
 # Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
 # ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
 xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true
@@ -42,17 +42,17 @@ build-macos/pruebas
 bash scripts/empaquetar-macos.sh
 
 # 4. Dejar la app en Aplicaciones
-APP="build-macos/GBUA Emulator.app"
-rm -rf "/Applications/GBUA Emulator.app" 2>/dev/null || true
-if ditto "$APP" "/Applications/GBUA Emulator.app" 2>/dev/null; then
+APP="build-macos/Big Nemu.app"
+rm -rf "/Applications/Big Nemu.app" 2>/dev/null || true
+if ditto "$APP" "/Applications/Big Nemu.app" 2>/dev/null; then
   DESTINO="/Applications"
 else
   mkdir -p "$HOME/Applications"
-  ditto "$APP" "$HOME/Applications/GBUA Emulator.app"
+  ditto "$APP" "$HOME/Applications/Big Nemu.app"
   DESTINO="$HOME/Applications"
 fi
 echo
 echo "== ¡Listo! =="
-echo "La app quedó en: $DESTINO/GBUA Emulator.app"
+echo "La app quedó en: $DESTINO/Big Nemu.app"
 echo "También hay un .zip para compartir en: $PWD/dist/"
 open "$DESTINO"

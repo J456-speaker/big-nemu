@@ -7,7 +7,7 @@ y vuelve a abrir el programa. Si falta alguno, se usa el arte provisional.
 
 IMÁGENES (PNG; usa transparencia donde la necesites)
 
-  logo.png                   600 x 150     Logo o nombre arriba a la izquierda. Fondo transparente.
+  logo.png                   256 x 256     Logo arriba a la izquierda (se ve a 56 px de alto). Fondo transparente.
   tarjeta.png                360 x 400     Marco de cada juego en la lista.
   tarjeta-seleccionada.png   360 x 400     El mismo marco cuando el juego está seleccionado.
   consola-gba.png            256 x 256     Ícono de Game Boy Advance dentro de la tarjeta.

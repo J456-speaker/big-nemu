@@ -8,11 +8,11 @@ BEGIN
   BEGIN
     BLOCK "0C0A04B0"
     BEGIN
-      VALUE "FileDescription", "GBUA Emulator"
+      VALUE "FileDescription", "Big Nemu"
       VALUE "FileVersion", "2.5"
-      VALUE "ProductName", "GBUA Emulator"
+      VALUE "ProductName", "Big Nemu"
       VALUE "ProductVersion", "2.5"
-      VALUE "OriginalFilename", "GBUAEmulator.exe"
+      VALUE "OriginalFilename", "BigNemu.exe"
     END
   END
   BLOCK "VarFileInfo"

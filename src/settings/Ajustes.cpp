@@ -49,6 +49,7 @@ Ajustes cargarAjustes(const fs::path& datos) {
     a.volumenMusica = std::clamp(j.value("volumenMusica", a.volumenMusica), 0, 100);
     a.cancion = j.value("cancion", a.cancion);
     a.incluidosAgregados = j.value("incluidosAgregados", a.incluidosAgregados);
+    a.musicaIncluida = j.value("musicaIncluida", a.musicaIncluida);
     a.idioma = j.value("idioma", a.idioma);
     a.fondoEnMovimiento = j.value("fondoEnMovimiento", a.fondoEnMovimiento);
     for (const auto& n : kNombresBotones) {
@@ -73,6 +74,7 @@ void guardarAjustes(const fs::path& datos, const Ajustes& a) {
   j["volumenMusica"] = a.volumenMusica;
   j["cancion"] = a.cancion;
   j["incluidosAgregados"] = a.incluidosAgregados;
+  j["musicaIncluida"] = a.musicaIncluida;
   j["idioma"] = a.idioma;
   j["fondoEnMovimiento"] = a.fondoEnMovimiento;
   j["teclas"] = a.teclas;
