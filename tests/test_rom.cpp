@@ -57,7 +57,7 @@ TEST_CASE("rom: zip sin juego") {
   REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zip.c_str(), "leeme.txt", "hola", 4, nullptr, 0, MZ_DEFAULT_COMPRESSION));
   std::string err;
   CHECK_FALSE(cargarRom(fs::u8path(zip), err));
-  CHECK(err == "El .zip no contiene ningún juego de GBA, GB o GBC.");
+  CHECK(err == "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.");
 }
 
 TEST_CASE("rom: archivo que no es juego") {
@@ -65,11 +65,11 @@ TEST_CASE("rom: archivo que no es juego") {
   std::string err;
   escribirTodo(t.ruta / "falso.gba", std::vector<uint8_t>(5000, 'x'));
   CHECK_FALSE(cargarRom(t.ruta / "falso.gba", err));
-  CHECK(err == "Este archivo no parece ser un juego de GBA, GB o GBC.");
+  CHECK(err == "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.");
   auto d = leerTodo(romPrueba("hello.gba")); d.resize(100);
   escribirTodo(t.ruta / "corto.gba", d);
   CHECK_FALSE(cargarRom(t.ruta / "corto.gba", err));
-  CHECK(err == "Este archivo no parece ser un juego de GBA, GB o GBC.");
+  CHECK(err == "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.");
 }
 
 TEST_CASE("rom: archivo inexistente") {
@@ -90,6 +90,9 @@ TEST_CASE("rom: nombres de consola") {
   CHECK(std::string(nombreConsola(Consola::GBA)) == "Game Boy Advance");
   CHECK(std::string(nombreConsola(Consola::GBC)) == "Game Boy Color");
   CHECK(std::string(nombreConsola(Consola::GB)) == "Game Boy");
+  CHECK(std::string(nombreConsola(Consola::NES)) == "NES");
+  CHECK(std::string(nombreConsola(Consola::SNES)) == "Super Nintendo");
+  CHECK(std::string(nombreConsola(Consola::N64)) == "Nintendo 64");
 }
 
 TEST_CASE("rom: archivo enorme se rechaza sin leerlo") {
@@ -107,7 +110,7 @@ TEST_CASE("rom: zip con juego gigante se ignora") {
   REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zip.c_str(), "x.gba", grande.data(), grande.size(), nullptr, 0, MZ_BEST_SPEED));
   std::string err;
   CHECK_FALSE(cargarRom(fs::u8path(zip), err));
-  CHECK(err == "El .zip no contiene ningún juego de GBA, GB o GBC.");
+  CHECK(err == "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.");
 }
 
 TEST_CASE("rom: GBA exige instrucción de salto al inicio") {
@@ -117,4 +120,89 @@ TEST_CASE("rom: GBA exige instrucción de salto al inicio") {
   escribirTodo(t.ruta / "falso.gba", d);
   std::string err;
   CHECK_FALSE(cargarRom(t.ruta / "falso.gba", err));
+}
+
+namespace {
+std::vector<uint8_t> nesFalso() {
+  std::vector<uint8_t> d(16 + 16384, 0xEA);
+  const uint8_t cab[16] = {'N', 'E', 'S', 0x1A, 1, 0};
+  std::copy(cab, cab + 16, d.begin());
+  return d;
+}
+
+// SNES LoROM de 512 KB con cabecera interna válida en 0x7FC0.
+std::vector<uint8_t> snesFalso() {
+  std::vector<uint8_t> d(512 * 1024, 0);
+  const char* t = "BIG NEMU PRUEBA      ";  // 21 caracteres
+  std::copy(t, t + 21, d.begin() + 0x7FC0);
+  d[0x7FD5] = 0x20;  // LoROM
+  uint16_t suma = 0x1234;
+  d[0x7FDC] = (uint8_t)(~suma & 0xFF);
+  d[0x7FDD] = (uint8_t)(~suma >> 8);
+  d[0x7FDE] = (uint8_t)(suma & 0xFF);
+  d[0x7FDF] = (uint8_t)(suma >> 8);
+  return d;
+}
+}  // namespace
+
+TEST_CASE("rom: NES por cabecera iNES") {
+  CarpetaTemporal t;
+  escribirTodo(t.ruta / "Mi Juego.nes", nesFalso());
+  std::string err;
+  auto r = cargarRom(t.ruta / "Mi Juego.nes", err);
+  REQUIRE_MESSAGE(r, err);
+  CHECK(r->consola == Consola::NES);
+  CHECK(r->extension == "nes");
+  CHECK(r->titulo == "Mi Juego");
+  CHECK(r->datos.size() == nesFalso().size());
+}
+
+TEST_CASE("rom: SNES LoROM .sfc con título de cabecera") {
+  CarpetaTemporal t;
+  escribirTodo(t.ruta / "x.sfc", snesFalso());
+  std::string err;
+  auto r = cargarRom(t.ruta / "x.sfc", err);
+  REQUIRE_MESSAGE(r, err);
+  CHECK(r->consola == Consola::SNES);
+  CHECK(r->extension == "sfc");
+  CHECK(r->titulo == "BIG NEMU PRUEBA");
+}
+
+TEST_CASE("rom: SNES .smc con 512 bytes de copiadora") {
+  CarpetaTemporal t;
+  auto d = snesFalso();
+  d.insert(d.begin(), 512, 0);
+  escribirTodo(t.ruta / "x.smc", d);
+  std::string err;
+  auto r = cargarRom(t.ruta / "x.smc", err);
+  REQUIRE_MESSAGE(r, err);
+  CHECK(r->consola == Consola::SNES);
+  CHECK(r->titulo == "BIG NEMU PRUEBA");
+  CHECK(r->datos.size() == d.size());  // los datos van intactos al núcleo
+}
+
+TEST_CASE("rom: .sfc sin cabecera válida se acepta por la extensión") {
+  CarpetaTemporal t;
+  escribirTodo(t.ruta / "Homebrew.sfc", std::vector<uint8_t>(256 * 1024, 0));
+  std::string err;
+  auto r = cargarRom(t.ruta / "Homebrew.sfc", err);
+  REQUIRE_MESSAGE(r, err);
+  CHECK(r->consola == Consola::SNES);
+  CHECK(r->titulo == "Homebrew");
+}
+
+TEST_CASE("rom: zip con .nes y con .sfc dentro") {
+  CarpetaTemporal t;
+  auto n = nesFalso();
+  auto s = snesFalso();
+  auto zn = (t.ruta / "nes.zip").u8string(), zs = (t.ruta / "snes.zip").u8string();
+  REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zn.c_str(), "a/juego.nes", n.data(), n.size(), nullptr, 0, MZ_DEFAULT_COMPRESSION));
+  REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zs.c_str(), "juego.SFC", s.data(), s.size(), nullptr, 0, MZ_DEFAULT_COMPRESSION));
+  std::string err;
+  auto rn = cargarRom(fs::u8path(zn), err);
+  auto rs = cargarRom(fs::u8path(zs), err);
+  REQUIRE(rn); REQUIRE(rs);
+  CHECK(rn->consola == Consola::NES);
+  CHECK(rs->consola == Consola::SNES);
+  CHECK(rs->extension == "sfc");
 }

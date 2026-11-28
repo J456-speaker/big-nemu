@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class Consola { GB, GBC, GBA };
+enum class Consola { GB, GBC, GBA, NES, SNES, N64 };
 const char* nombreConsola(Consola c);
 
 struct RomCargada {

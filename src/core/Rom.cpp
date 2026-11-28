@@ -12,6 +12,9 @@ const char* nombreConsola(Consola c) {
   switch (c) {
     case Consola::GBA: return "Game Boy Advance";
     case Consola::GBC: return "Game Boy Color";
+    case Consola::NES: return "NES";
+    case Consola::SNES: return "Super Nintendo";
+    case Consola::N64: return "Nintendo 64";
     default: return "Game Boy";
   }
 }
@@ -19,8 +22,8 @@ const char* nombreConsola(Consola c) {
 namespace {
 
 const char* kErrAbrir = "No se pudo abrir el archivo.";
-const char* kErrZip = "El .zip no contiene ningún juego de GBA, GB o GBC.";
-const char* kErrNoJuego = "Este archivo no parece ser un juego de GBA, GB o GBC.";
+const char* kErrZip = "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.";
+const char* kErrNoJuego = "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.";
 const char* kErrGrande = "El archivo es demasiado grande para ser un juego.";
 // El juego más grande de GBA pesa 32 MB; un .zip con juego dentro no debería pasar de 64 MB.
 constexpr uintmax_t kMaxArchivo = 64ull * 1024 * 1024;
@@ -37,7 +40,22 @@ bool esExtensionDeJuego(const std::string& nombre) {
     size_t l = std::strlen(e);
     return n.size() >= l && n.compare(n.size() - l, l, e) == 0;
   };
-  return termina(".gba") || termina(".gbc") || termina(".gb");
+  return termina(".gba") || termina(".gbc") || termina(".gb") || termina(".nes") || termina(".sfc") ||
+         termina(".smc");
+}
+
+// Extensión en minúsculas sin el punto ("sfc").
+std::string extensionDe(const std::string& nombre) {
+  size_t p = nombre.find_last_of('.');
+  return p == std::string::npos ? "" : minusculas(nombre.substr(p + 1));
+}
+
+// Suma de verificación de la cabecera interna de SNES en "base" (0x7FC0 LoROM, 0xFFC0 HiROM).
+bool cabeceraSnesValida(const std::vector<uint8_t>& d, size_t inicio, size_t base) {
+  if (d.size() < inicio + base + 0x20) return false;
+  const uint8_t* c = &d[inicio + base];
+  uint16_t complemento = c[0x1C] | (c[0x1D] << 8), suma = c[0x1E] | (c[0x1F] << 8);
+  return (uint16_t)(complemento ^ suma) == 0xFFFF;
 }
 
 bool leerArchivo(const fs::path& p, std::vector<uint8_t>& out) {
@@ -48,7 +66,7 @@ bool leerArchivo(const fs::path& p, std::vector<uint8_t>& out) {
 }
 
 // Lee la primera entrada de juego dentro de un .zip. Devuelve false si no hay.
-bool leerDeZip(const std::vector<uint8_t>& zipDatos, std::vector<uint8_t>& out) {
+bool leerDeZip(const std::vector<uint8_t>& zipDatos, std::vector<uint8_t>& out, std::string& nombre) {
   mz_zip_archive zip{};
   if (!mz_zip_reader_init_mem(&zip, zipDatos.data(), zipDatos.size(), 0)) return false;
   bool ok = false;
@@ -62,6 +80,7 @@ bool leerDeZip(const std::vector<uint8_t>& zipDatos, std::vector<uint8_t>& out) 
     if (p) {
       auto* b = static_cast<uint8_t*>(p);
       out.assign(b, b + tam);
+      nombre = st.m_filename;
       mz_free(p);
       ok = true;
     }
@@ -96,13 +115,16 @@ std::optional<RomCargada> cargarRom(const fs::path& archivo, std::string& error)
     error = kErrAbrir;
     return std::nullopt;
   }
-  if (minusculas(archivo.extension().u8string()) == ".zip") {
+  std::string ext = extensionDe(archivo.filename().u8string());
+  if (ext == "zip") {
     std::vector<uint8_t> dentro;
-    if (!leerDeZip(datos, dentro)) {
+    std::string nombre;
+    if (!leerDeZip(datos, dentro, nombre)) {
       error = kErrZip;
       return std::nullopt;
     }
     datos = std::move(dentro);
+    ext = extensionDe(nombre);
   }
 
   RomCargada r;
@@ -117,6 +139,20 @@ std::optional<RomCargada> cargarRom(const fs::path& archivo, std::string& error)
     r.consola = cgb ? Consola::GBC : Consola::GB;
     r.extension = cgb ? "gbc" : "gb";
     r.titulo = tituloDe(datos, 0x134, cgb ? 11 : 16);
+  } else if (datos.size() >= 16 && std::memcmp(datos.data(), "NES\x1A", 4) == 0) {
+    r.consola = Consola::NES;
+    r.extension = "nes";
+  } else if (ext == "sfc" || ext == "smc") {
+    // Algunos .smc traen 512 bytes de copiadora delante; solo se saltan para leer el título.
+    size_t inicio = datos.size() % 1024 == 512 ? 512 : 0;
+    r.consola = Consola::SNES;
+    r.extension = ext;
+    for (size_t base : {(size_t)0x7FC0, (size_t)0xFFC0}) {
+      if (cabeceraSnesValida(datos, inicio, base)) {
+        r.titulo = tituloDe(datos, inicio + base, 21);
+        break;
+      }
+    }
   } else {
     error = kErrNoJuego;
     return std::nullopt;
