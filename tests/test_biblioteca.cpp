@@ -33,7 +33,7 @@ TEST_CASE("biblioteca: archivo inválido devuelve el error de lectura") {
   escribirTodo(t.ruta / "x.gba", std::vector<uint8_t>(400, 1));
   auto r = b.agregar(t.ruta / "x.gba");
   CHECK_FALSE(r.ok);
-  CHECK(r.mensaje == "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.");
+  CHECK(r.mensaje == "Este archivo no parece ser un juego compatible.");
 }
 
 TEST_CASE("biblioteca: persiste entre aperturas") {

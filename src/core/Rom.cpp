@@ -22,12 +22,12 @@ const char* nombreConsola(Consola c) {
 namespace {
 
 const char* kErrAbrir = "No se pudo abrir el archivo.";
-const char* kErrZip = "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.";
-const char* kErrNoJuego = "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.";
+const char* kErrZip = "El .zip no contiene ningún juego compatible.";
+const char* kErrNoJuego = "Este archivo no parece ser un juego compatible.";
 const char* kErrGrande = "El archivo es demasiado grande para ser un juego.";
 // El juego más grande de GBA pesa 32 MB; un .zip con juego dentro no debería pasar de 64 MB.
 constexpr uintmax_t kMaxArchivo = 64ull * 1024 * 1024;
-constexpr uint64_t kMaxRom = 32ull * 1024 * 1024;
+constexpr uint64_t kMaxRom = 64ull * 1024 * 1024;  // los juegos de N64 llegan a 64 MB
 
 std::string minusculas(std::string s) {
   std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -41,7 +41,17 @@ bool esExtensionDeJuego(const std::string& nombre) {
     return n.size() >= l && n.compare(n.size() - l, l, e) == 0;
   };
   return termina(".gba") || termina(".gbc") || termina(".gb") || termina(".nes") || termina(".sfc") ||
-         termina(".smc");
+         termina(".smc") || termina(".z64") || termina(".v64") || termina(".n64");
+}
+
+// Orden de bytes de un juego de N64: 0 = z64, 1 = v64, 2 = n64; -1 si no es de N64.
+int ordenN64(const std::vector<uint8_t>& d) {
+  if (d.size() < 0x1000) return -1;
+  uint32_t m = (uint32_t)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3];
+  if (m == 0x80371240) return 0;
+  if (m == 0x37804012) return 1;
+  if (m == 0x40123780) return 2;
+  return -1;
 }
 
 // Extensión en minúsculas sin el punto ("sfc").
@@ -139,6 +149,17 @@ std::optional<RomCargada> cargarRom(const fs::path& archivo, std::string& error)
     r.consola = cgb ? Consola::GBC : Consola::GB;
     r.extension = cgb ? "gbc" : "gb";
     r.titulo = tituloDe(datos, 0x134, cgb ? 11 : 16);
+  } else if (int orden = ordenN64(datos); orden >= 0) {
+    // N64: los primeros bytes dicen el orden (z64, v64 o n64); el título se lee en orden z64
+    r.consola = Consola::N64;
+    r.extension = orden == 0 ? "z64" : orden == 1 ? "v64" : "n64";
+    std::vector<uint8_t> cabecera(datos.begin(), datos.begin() + 0x40);
+    for (size_t i = 0; i < cabecera.size(); i += 4) {
+      uint8_t a = cabecera[i], b = cabecera[i + 1], c = cabecera[i + 2], d = cabecera[i + 3];
+      if (orden == 1) { cabecera[i] = b; cabecera[i + 1] = a; cabecera[i + 2] = d; cabecera[i + 3] = c; }
+      if (orden == 2) { cabecera[i] = d; cabecera[i + 1] = c; cabecera[i + 2] = b; cabecera[i + 3] = a; }
+    }
+    r.titulo = tituloDe(cabecera, 0x20, 20);
   } else if (datos.size() >= 16 && std::memcmp(datos.data(), "NES\x1A", 4) == 0) {
     r.consola = Consola::NES;
     r.extension = "nes";

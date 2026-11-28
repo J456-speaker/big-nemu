@@ -57,7 +57,7 @@ TEST_CASE("rom: zip sin juego") {
   REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zip.c_str(), "leeme.txt", "hola", 4, nullptr, 0, MZ_DEFAULT_COMPRESSION));
   std::string err;
   CHECK_FALSE(cargarRom(fs::u8path(zip), err));
-  CHECK(err == "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.");
+  CHECK(err == "El .zip no contiene ningún juego compatible.");
 }
 
 TEST_CASE("rom: archivo que no es juego") {
@@ -65,11 +65,11 @@ TEST_CASE("rom: archivo que no es juego") {
   std::string err;
   escribirTodo(t.ruta / "falso.gba", std::vector<uint8_t>(5000, 'x'));
   CHECK_FALSE(cargarRom(t.ruta / "falso.gba", err));
-  CHECK(err == "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.");
+  CHECK(err == "Este archivo no parece ser un juego compatible.");
   auto d = leerTodo(romPrueba("hello.gba")); d.resize(100);
   escribirTodo(t.ruta / "corto.gba", d);
   CHECK_FALSE(cargarRom(t.ruta / "corto.gba", err));
-  CHECK(err == "Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.");
+  CHECK(err == "Este archivo no parece ser un juego compatible.");
 }
 
 TEST_CASE("rom: archivo inexistente") {
@@ -105,12 +105,12 @@ TEST_CASE("rom: archivo enorme se rechaza sin leerlo") {
 
 TEST_CASE("rom: zip con juego gigante se ignora") {
   CarpetaTemporal t;
-  std::vector<uint8_t> grande(40u * 1024 * 1024, 0);
+  std::vector<uint8_t> grande(70u * 1024 * 1024, 0);  // más que el máximo (64 MB, N64)
   auto zip = (t.ruta / "bomba.zip").u8string();
   REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zip.c_str(), "x.gba", grande.data(), grande.size(), nullptr, 0, MZ_BEST_SPEED));
   std::string err;
   CHECK_FALSE(cargarRom(fs::u8path(zip), err));
-  CHECK(err == "El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.");
+  CHECK(err == "El .zip no contiene ningún juego compatible.");
 }
 
 TEST_CASE("rom: GBA exige instrucción de salto al inicio") {
@@ -205,4 +205,48 @@ TEST_CASE("rom: zip con .nes y con .sfc dentro") {
   CHECK(rn->consola == Consola::NES);
   CHECK(rs->consola == Consola::SNES);
   CHECK(rs->extension == "sfc");
+}
+
+namespace {
+// Juego de N64 en orden z64 (big endian) con título en 0x20; "orden" lo reordena a v64 o n64.
+std::vector<uint8_t> n64Falso(const char* orden) {
+  std::vector<uint8_t> d(1024 * 1024, 0);
+  const uint8_t magia[4] = {0x80, 0x37, 0x12, 0x40};
+  std::copy(magia, magia + 4, d.begin());
+  const char* t = "BIG NEMU 64         ";  // 20
+  std::copy(t, t + 20, d.begin() + 0x20);
+  std::string o = orden;
+  for (size_t i = 0; i + 3 < d.size(); i += 4) {
+    uint8_t a = d[i], b = d[i + 1], c = d[i + 2], e = d[i + 3];
+    if (o == "v64") { d[i] = b; d[i + 1] = a; d[i + 2] = e; d[i + 3] = c; }
+    if (o == "n64") { d[i] = e; d[i + 1] = c; d[i + 2] = b; d[i + 3] = a; }
+  }
+  return d;
+}
+}  // namespace
+
+TEST_CASE("rom: N64 en los tres órdenes de bytes, con su título") {
+  for (const char* orden : {"z64", "v64", "n64"}) {
+    CAPTURE(orden);
+    CarpetaTemporal t;
+    fs::path p = t.ruta / (std::string("juego.") + orden);
+    escribirTodo(p, n64Falso(orden));
+    std::string err;
+    auto r = cargarRom(p, err);
+    REQUIRE_MESSAGE(r, err);
+    CHECK(r->consola == Consola::N64);
+    CHECK(r->titulo == "BIG NEMU 64");
+    CHECK(r->datos == n64Falso(orden));  // los datos van tal cual; el núcleo entiende los tres
+  }
+}
+
+TEST_CASE("rom: juegos de N64 de hasta 64 MB") {
+  CarpetaTemporal t;
+  auto d = n64Falso("z64");
+  d.resize(64 * 1024 * 1024);
+  escribirTodo(t.ruta / "grande.z64", d);
+  std::string err;
+  auto r = cargarRom(t.ruta / "grande.z64", err);
+  REQUIRE_MESSAGE(r, err);
+  CHECK(r->consola == Consola::N64);
 }

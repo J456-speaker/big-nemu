@@ -178,9 +178,9 @@ const std::unordered_map<std::string, const char*>& tabla() {
        "The art, backgrounds and sounds are original. Full licenses in LICENCIAS.txt."},
       // Mensajes del núcleo
       {"No se pudo abrir el archivo.", "The file could not be opened."},
-      {"El .zip no contiene ningún juego de GBA, GB, GBC, NES o SNES.", "The .zip has no GBA, GB, GBC, NES or SNES game."},
-      {"Este archivo no parece ser un juego de GBA, GB, GBC, NES o SNES.",
-       "This file doesn't look like a GBA, GB, GBC, NES or SNES game."},
+      {"El .zip no contiene ningún juego compatible.", "The .zip has no compatible game."},
+      {"Este archivo no parece ser un juego compatible.",
+       "This file doesn't look like a compatible game."},
       {"El archivo es demasiado grande para ser un juego.", "The file is too big to be a game."},
       {"Ese juego ya está en tu biblioteca.", "That game is already in your library."},
       {"No se pudo copiar el juego a la carpeta Datos.", "The game could not be copied to the Datos folder."},
