@@ -599,7 +599,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
                                      vp->Pos.y + vp->Size.y - ImGui::GetFrameHeight() - 20 * dpi));
     if (BotonAnimado(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     if (ImGui::IsItemHovered())
-      ImGui::SetTooltip(T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
+      ImGui::SetTooltip("%s", T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
   }
 
   // ---- Nombre de carpeta (nueva o renombrar) ----

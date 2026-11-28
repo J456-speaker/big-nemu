@@ -217,3 +217,10 @@ TEST_CASE("nucleo: los ejes del stick llegan al núcleo") {
   CHECK(e->eje(0, 1) == -32767);
   CHECK(e->eje(1, 1) == 5);
 }
+
+TEST_CASE("nucleo: en Android el núcleo se busca por nombre de librería del APK") {
+  CHECK(std::string(nombreLibreriaAndroid(Consola::GBA)) == "libmgba_libretro.so");
+  CHECK(std::string(nombreLibreriaAndroid(Consola::GB)) == "libmgba_libretro.so");
+  CHECK(std::string(nombreLibreriaAndroid(Consola::NES)) == "libfceumm_libretro.so");
+  CHECK(std::string(nombreLibreriaAndroid(Consola::SNES)) == "libsnes9x_libretro.so");
+}

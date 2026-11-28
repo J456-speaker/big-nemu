@@ -86,7 +86,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
                                   "partidas, portadas y canciones. No se borra ni se reemplaza nada."));
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
-      ImGui::TextWrapped(T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));
+      ImGui::TextWrapped("%s", T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));
       ImGui::PopStyleColor();
       ImGui::EndTabItem();
     }
