@@ -11,7 +11,7 @@ namespace fs = std::filesystem;
 namespace {
 const char* kImagenes[] = {"logo",        "tarjeta",    "tarjeta-seleccionada",
                            "consola-gba", "consola-gbc", "consola-gb", "consola-nes", "consola-snes", "consola-n64", "pausa",
-                           "icono"};
+                           "icono", "letras"};
 const char* kSonidos[] = {"mover", "elegir", "pausa", "volver", "agregado", "error"};
 
 bool leerBytes(const fs::path& p, std::vector<uint8_t>& out) {
@@ -345,6 +345,7 @@ void aplicarTema(const Tema& tema) {
   col[ImGuiCol_SliderGrabActive] = acento;
   col[ImGuiCol_CheckMark] = acento;
   col[ImGuiCol_NavCursor] = acento;
+  col[ImGuiCol_DragDropTarget] = acento;  // marco al soltar un juego sobre una carpeta
   col[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.55f);
   col[ImGuiCol_TextSelectedBg] = acentoSuave;
 }

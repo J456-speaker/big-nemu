@@ -157,6 +157,65 @@ void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, f
 }
 }  // namespace
 
+// Carpeta como en una PC o la 3DS: pestaña arriba, y adentro hasta 4 miniaturas de sus juegos.
+// "nueva" dibuja el recuadro punteado "Nueva carpeta".
+void dibujarCarpeta(ImDrawList* dl, ImVec2 a, ImVec2 b, bool nueva, const std::string& nombre,
+                    const std::vector<Juego>& dentro, bool sel, const Biblioteca& bib, Tema& tema, float dpi) {
+  const ColoresTema& c = tema.config().colores;
+  float w = b.x - a.x, h = b.y - a.y, r = 12 * dpi;
+  float altoIcono = h * 0.66f;
+  ImVec2 ia(a.x + 10 * dpi, a.y + 14 * dpi), ib(b.x - 10 * dpi, a.y + altoIcono);
+  if (nueva) {
+    ImU32 col = colorIm(sel ? c.acento : c.textoSecundario);
+    for (float x = ia.x; x < ib.x; x += 12 * dpi) {  // borde punteado
+      dl->AddLine(ImVec2(x, ia.y), ImVec2(std::min(x + 6 * dpi, ib.x), ia.y), col, 2 * dpi);
+      dl->AddLine(ImVec2(x, ib.y), ImVec2(std::min(x + 6 * dpi, ib.x), ib.y), col, 2 * dpi);
+    }
+    for (float y = ia.y; y < ib.y; y += 12 * dpi) {
+      dl->AddLine(ImVec2(ia.x, y), ImVec2(ia.x, std::min(y + 6 * dpi, ib.y)), col, 2 * dpi);
+      dl->AddLine(ImVec2(ib.x, y), ImVec2(ib.x, std::min(y + 6 * dpi, ib.y)), col, 2 * dpi);
+    }
+    ImVec2 m((ia.x + ib.x) / 2, (ia.y + ib.y) / 2);
+    float l = 16 * dpi;
+    dl->AddLine(ImVec2(m.x - l, m.y), ImVec2(m.x + l, m.y), col, 4 * dpi);
+    dl->AddLine(ImVec2(m.x, m.y - l), ImVec2(m.x, m.y + l), col, 4 * dpi);
+  } else {
+    ImU32 cuerpo = colorIm(sel ? c.botonEncima : c.boton);
+    ImU32 borde = colorIm(c.acento);
+    // pestaña
+    ImVec2 pa(ia.x, ia.y - 9 * dpi), pb(ia.x + w * 0.38f, ia.y + 6 * dpi);
+    dl->AddRectFilled(pa, pb, cuerpo, 6 * dpi, ImDrawFlags_RoundCornersTop);
+    dl->AddRect(pa, pb, borde, 6 * dpi, ImDrawFlags_RoundCornersTop, (sel ? 3.f : 1.5f) * dpi);
+    dl->AddRectFilled(ia, ib, cuerpo, r);
+    dl->AddRect(ia, ib, borde, r, 0, (sel ? 3.f : 1.5f) * dpi);
+    // miniaturas 2x2
+    float m = 8 * dpi, cw = (ib.x - ia.x - 3 * m) / 2, ch = (ib.y - ia.y - 3 * m) / 2;
+    for (size_t k = 0; k < dentro.size() && k < 4; ++k) {
+      ImVec2 ma(ia.x + m + (k % 2) * (cw + m), ia.y + m + (k / 2) * (ch + m));
+      ImVec2 mb(ma.x + cw, ma.y + ch);
+      std::filesystem::path pp = bib.rutaPortada(dentro[k]);
+      SDL_Texture* img = pp.empty() ? tema.imagen(imagenConsola(dentro[k].consola)) : tema.portada(pp);
+      if (img) dibujarContenido(dl, img, ma, mb);
+      else dl->AddRectFilled(ma, mb, colorIm(colorConsola(dentro[k].consola)), 4 * dpi);
+    }
+  }
+  // nombre y cantidad
+  const char* titulo = nueva ? T("Nueva carpeta") : nombre.c_str();
+  std::string cuenta = nueva ? std::string()
+                             : (idiomaActual() == Idioma::EN
+                                    ? std::to_string(dentro.size()) + (dentro.size() == 1 ? " game" : " games")
+                                    : std::to_string(dentro.size()) + (dentro.size() == 1 ? " juego" : " juegos"));
+  ImVec2 ts = ImGui::CalcTextSize(titulo);
+  float ty = a.y + altoIcono + 10 * dpi;
+  dl->PushClipRect(a, b, true);
+  dl->AddText(ImVec2(a.x + std::max(6 * dpi, (w - ts.x) / 2), ty), colorIm(c.texto), titulo);
+  if (!cuenta.empty()) {
+    ImVec2 cs = ImGui::CalcTextSize(cuenta.c_str());
+    dl->AddText(ImVec2(a.x + (w - cs.x) / 2, ty + ts.y + 4 * dpi), colorIm(c.textoSecundario), cuenta.c_str());
+  }
+  dl->PopClipRect();
+}
+
 AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica) {
   AccionBiblioteca accion;
   const ColoresTema& c = tema.config().colores;
@@ -218,10 +277,27 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float x = derecha - (anchoBuscar + anchoOrden + anchoConsola + ImGui::GetStyle().ItemSpacing.x + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
                        (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
                        anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x);
+  // Las letras "BIG NEMU" van al lado del logo; para que quepan, el buscador puede achicarse
+  // hasta 140 px. Si ni así caben (ventana muy angosta), no se muestran.
+  SDL_Texture* letras = tema.imagen("letras");
+  float letrasW = 0, letrasH = 32 * dpi, separacion = 12 * dpi;
+  if (letras) {
+    float tw, th;
+    SDL_GetTextureSize(letras, &tw, &th);
+    letrasW = tw * letrasH / th;
+    float conLetras = finLogo + letrasW + 2 * separacion;
+    if (x + (anchoBuscar - 140 * dpi) < conLetras) letras = nullptr;
+    else finLogo = conLetras - 24 * dpi + separacion;
+  }
   float minimo = finLogo + 24 * dpi;
   if (x < minimo) {  // ventana angosta: el buscador cede espacio
     anchoBuscar = std::max(100 * dpi, anchoBuscar - (minimo - x));
     x = minimo;
+  }
+  if (letras) {
+    ImGui::SetCursorPos(ImVec2(finLogo + 24 * dpi - separacion - letrasW - separacion,
+                               ImGui::GetStyle().WindowPadding.y + (altoBarra - letrasH) / 2));
+    ImGui::Image(refTextura(letras), ImVec2(letrasW, letrasH));
   }
   ImGui::SetCursorPos(ImVec2(x, y));
   ImGui::SetNextItemWidth(anchoBuscar);
@@ -288,48 +364,28 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (BotonAnimado(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 12 * dpi);
 
-  // ---- Carpetas: "Todos", las del jugador y "+ Carpeta" ----
-  {
-    if (!e.carpeta.empty() &&
-        std::find(bib.carpetas().begin(), bib.carpetas().end(), e.carpeta) == bib.carpetas().end())
-      e.carpeta.clear();  // la carpeta que se veía ya no existe
+  // ---- Dentro de una carpeta: botón para volver y el nombre ----
+  if (!e.carpeta.empty() &&
+      std::find(bib.carpetas().begin(), bib.carpetas().end(), e.carpeta) == bib.carpetas().end())
+    e.carpeta.clear();  // la carpeta que se veía ya no existe
+  bool buscando = e.filtro[0] || e.consola != 0;  // al buscar se ven los juegos de todas las carpetas
+  if (!e.carpeta.empty() && !buscando) {
     ImGui::SetCursorPosX(ImGui::GetStyle().WindowPadding.x + 8 * dpi);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 20 * dpi);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14 * dpi, 5 * dpi));
-    auto chip = [&](const std::string& etiqueta, const std::string& id, bool activo) {
-      if (activo) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
-      bool r = BotonAnimado((etiqueta + "##chip" + id).c_str());
-      if (activo) ImGui::PopStyleColor();
-      return r;
-    };
-    if (chip(T("Todos"), "", e.carpeta.empty())) e.carpeta.clear();
-    for (const auto& nombre : bib.carpetas()) {
-      ImGui::SameLine();
-      if (ImGui::GetCursorPosX() + ImGui::CalcTextSize(nombre.c_str()).x + 40 * dpi > ImGui::GetWindowWidth())
-        ImGui::NewLine();  // muchas carpetas: siguen en otra línea
-      if (chip(nombre, nombre, e.carpeta == nombre)) e.carpeta = nombre;
-      if (ImGui::BeginPopupContextItem(("##menuCarpeta" + nombre).c_str())) {
-        if (ImGui::MenuItem(T("Renombrar..."))) {
-          e.pedirNombreCarpeta = true;
-          e.renombrando = nombre;
-          std::snprintf(e.nombreCarpeta, sizeof e.nombreCarpeta, "%s", nombre.c_str());
-          e.errorCarpeta.clear();
-        }
-        if (ImGui::MenuItem(T("Borrar carpeta"))) accion = {AccionBiblioteca::BorrarCarpeta, nombre};
-        ImGui::EndPopup();
-      }
-      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Clic derecho: renombrar o borrar"));
+    if (BotonAnimado(T("< Atrás")) || ImGui::IsKeyPressed(ImGuiKey_Backspace, false) && !ImGui::GetIO().WantTextInput ||
+        ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)) {
+      e.carpeta.clear();
+      e.enfocarTarjeta = true;
     }
-    ImGui::SameLine();
-    if (BotonAnimado(T("+ Carpeta"))) {
-      e.pedirNombreCarpeta = true;
-      e.renombrando.clear();
-      e.nombreCarpeta[0] = 0;
-            e.errorCarpeta.clear();
+    if (ImGui::BeginDragDropTarget()) {  // soltar un juego aquí lo saca de la carpeta
+      if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("JUEGO"))
+        accion = {AccionBiblioteca::MoverACarpeta, std::string((const char*)p->Data), ""};
+      ImGui::EndDragDropTarget();
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Crea una carpeta para ordenar tus juegos"));
-    ImGui::PopStyleVar(2);
-    ImGui::Dummy(ImVec2(0, 6 * dpi));
+    ImGui::SameLine(0, 14 * dpi);
+    ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.25f);
+    ImGui::TextUnformatted(e.carpeta.c_str());
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(0, 4 * dpi));
   }
 
   // Clic derecho en un espacio vacío: crear carpeta
@@ -351,12 +407,17 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
                                             Consola::SNES};
   auto juegos = bib.listar(e.filtro, e.orden,
                            e.consola > 0 ? std::optional<Consola>(kConsolasFiltro[e.consola]) : std::nullopt,
-                           e.carpeta.empty() ? std::nullopt : std::optional<std::string>(e.carpeta));
-  if (juegos.empty()) {
+                           buscando ? std::nullopt : std::optional<std::string>(e.carpeta));
+  // En la biblioteca principal las carpetas van primero, como en una PC; al final, "Nueva carpeta".
+  std::vector<std::string> carpetasVisibles;
+  if (e.carpeta.empty() && !buscando) carpetasVisibles = bib.carpetas();
+  bool tileNueva = e.carpeta.empty() && !buscando && (!juegos.empty() || !carpetasVisibles.empty());
+  size_t total = carpetasVisibles.size() + juegos.size() + (tileNueva ? 1 : 0);
+  if (total == 0) {
     const char* lineas[2] = {T("Ningún juego coincide con la búsqueda."), ""};
     if (!e.carpeta.empty() && !e.filtro[0] && e.consola == 0) {
       lineas[0] = T("Esta carpeta está vacía.");
-      lineas[1] = T("Clic derecho en un juego > «Mover a carpeta» para traerlo aquí.");
+      lineas[1] = T("Arrastra un juego a la carpeta, o clic derecho en el juego > «Mover a carpeta».");
     } else if (!e.filtro[0] && e.consola == 0) {
       lineas[0] = T("Todavía no tienes juegos.");
       lineas[1] = T("Arrastra juegos (.gba, .gb, .gbc, .nes, .sfc) aquí o usa «Agregar juegos».");
@@ -384,11 +445,62 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     std::string focoAhora;
     std::string idBoton, idBotonRespaldo;
     ImVec2 posBoton, posBotonRespaldo;
-    for (size_t i = 0; i < juegos.size(); ++i) {
-      const Juego& j = juegos[i];
+    for (size_t i = 0; i < total; ++i) {
       int col = (int)(i % columnas);
       if (col == 0) ImGui::SetCursorPosX(margen);
       else ImGui::SameLine(0, gap);
+      if (i < carpetasVisibles.size() || i == total - 1 && tileNueva) {
+        bool esNueva = i >= carpetasVisibles.size();
+        const std::string nombre = esNueva ? std::string() : carpetasVisibles[i];
+        ImGui::PushID(esNueva ? "##nueva" : nombre.c_str());
+        ImVec2 a = ImGui::GetCursorScreenPos();
+        bool pulsado = ImGui::InvisibleButton("##c", ImVec2(tw, th), ImGuiButtonFlags_EnableNav);
+        if (e.enfocarTarjeta && i == 0) {
+          ImGui::SetKeyboardFocusHere(-1);
+          e.enfocarTarjeta = false;
+        }
+        bool encima = ImGui::IsItemHovered(), foco = ImGui::IsItemFocused() && ImGui::GetIO().NavVisible;
+        if (ImGui::IsItemFocused()) focoAhora = "carpeta:" + nombre;
+        if (pulsado) {
+          if (esNueva) {
+            e.pedirNombreCarpeta = true;
+            e.renombrando.clear();
+            e.nombreCarpeta[0] = 0;
+            e.errorCarpeta.clear();
+          } else {
+            e.carpeta = nombre;  // abrir
+            e.enfocarTarjeta = true;
+            tema.sonar("elegir");
+          }
+        }
+        std::vector<Juego> dentro;
+        if (!esNueva) {
+          dentro = bib.listar("", Orden::Recientes, std::nullopt, nombre);
+          if (ImGui::BeginDragDropTarget()) {  // soltar un juego encima lo mete en la carpeta
+            if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload("JUEGO"))
+              accion = {AccionBiblioteca::MoverACarpeta, std::string((const char*)p->Data), nombre};
+            ImGui::EndDragDropTarget();
+          }
+          if (ImGui::BeginPopupContextItem("##menuCarpeta")) {
+            if (ImGui::MenuItem(T("Abrir"))) e.carpeta = nombre;
+            if (ImGui::MenuItem(T("Renombrar..."))) {
+              e.pedirNombreCarpeta = true;
+              e.renombrando = nombre;
+              std::snprintf(e.nombreCarpeta, sizeof e.nombreCarpeta, "%s", nombre.c_str());
+              e.errorCarpeta.clear();
+            }
+            if (ImGui::MenuItem(T("Borrar carpeta"))) accion = {AccionBiblioteca::BorrarCarpeta, nombre};
+            ImGui::EndPopup();
+          }
+        }
+        float t = animarUltimo(pulsado, 14 * dpi);
+        float s = 4 * dpi * t;
+        dibujarCarpeta(dl, ImVec2(a.x - s, a.y - s), ImVec2(a.x + tw + s, a.y + th + s), esNueva, nombre, dentro,
+                       encima || foco, bib, tema, dpi);
+        ImGui::PopID();
+        continue;
+      }
+      const Juego& j = juegos[i - carpetasVisibles.size()];
       ImGui::PushID(j.id.c_str());
       ImVec2 a = ImGui::GetCursorScreenPos();
       ImGui::SetNextItemAllowOverlap();  // el botón "Portada" va encima de la tarjeta
@@ -411,6 +523,11 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
         e.confirmarEliminar = j.id;
       if (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceLeft))
         accion = {AccionBiblioteca::PonerPortada, j.id};
+      if (ImGui::BeginDragDropSource()) {  // arrastrar el juego a una carpeta
+        ImGui::SetDragDropPayload("JUEGO", j.id.c_str(), j.id.size() + 1);
+        ImGui::Text(T("Mover %s"), j.titulo.c_str());
+        ImGui::EndDragDropSource();
+      }
       bool tienePortada = !bib.rutaPortada(j).empty();
       if (ImGui::BeginPopupContextItem("##menu")) {
         if (ImGui::MenuItem(T("Jugar"))) accion = {AccionBiblioteca::Jugar, j.id};

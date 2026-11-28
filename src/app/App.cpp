@@ -226,7 +226,7 @@ bool App::iniciar() {
   float dpi = 1.0f;
   if (SDL_DisplayID d = SDL_GetPrimaryDisplay()) dpi = SDL_GetDisplayContentScale(d);
   if (dpi <= 0) dpi = 1.0f;
-  int ancho = (int)(1100 * dpi), alto = (int)(720 * dpi);
+  int ancho = (int)(1200 * dpi), alto = (int)(720 * dpi);
   SDL_Rect util;
   if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &util)) {  // pantallas chicas
     ancho = std::min(ancho, util.w - 40);
