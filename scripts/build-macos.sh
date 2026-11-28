@@ -8,7 +8,8 @@ bash scripts/deps.sh >/dev/null
 ARQS="${ARQUITECTURAS:-$(uname -m)}"
 ARQ=("-DCMAKE_OSX_ARCHITECTURES=$ARQS" "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0")
 mkdir -p build-deps
-bash scripts/_mgba.sh build-deps/mgba-mac "${ARQ[@]}" || { tail -40 build-deps/mgba-mac.log; exit 1; }
+# Núcleos libretro (mGBA, FCEUmm, Snes9x) para la arquitectura de esta Mac
+CMAKE_OSX_ARCHITECTURES="$(uname -m)" bash scripts/nucleos.sh macos build-macos/Nucleos || exit 1
 SDL_INST="$RAIZ/build-deps/sdl-mac/inst"
 if [ ! -f "$SDL_INST/lib/libSDL3.a" ]; then
   cmake -S third_party/SDL3-src -B build-deps/sdl-mac -G Ninja -DCMAKE_BUILD_TYPE=Release "${ARQ[@]}" \
@@ -17,6 +18,6 @@ if [ ! -f "$SDL_INST/lib/libSDL3.a" ]; then
   ninja -C build-deps/sdl-mac install >> build-deps/sdl-mac.log 2>&1 || { tail -40 build-deps/sdl-mac.log; exit 1; }
 fi
 cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release "${ARQ[@]}" \
-  "-DMGBA_BUILD=$RAIZ/build-deps/mgba-mac" "-DCMAKE_PREFIX_PATH=$SDL_INST"
+  "-DCMAKE_PREFIX_PATH=$SDL_INST"
 ninja -C build-macos
 echo "macos ok"
