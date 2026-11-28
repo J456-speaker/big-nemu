@@ -1,0 +1,45 @@
+# Arma el APK de Big Nemu para Android en cada cambio. Con una etiqueta v*-android lo publica en Releases.
+name: Android
+on:
+  push:
+    branches: [main]
+    tags: ['v*-android']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Dependencias
+        run: bash scripts/deps.sh
+
+      - name: NDK y CMake de Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Arte e incluidos como assets
+        run: |
+          A=android/app/assets-generadas
+          mkdir -p "$A"
+          cp -r dist/Tema dist/Incluidos "$A/"
+          (cd "$A" && find Tema Incluidos -type f | sort > lista.txt)
+          wc -l "$A/lista.txt"
+
+      - name: APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BigNemu-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk

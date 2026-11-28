@@ -2,6 +2,9 @@
 
 #include <SDL3/SDL.h>
 
+#include <optional>
+#include <sstream>
+
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -13,6 +16,7 @@
 #include "audio/Musica.h"
 #include "core/Fondos.h"
 #include "core/Idioma.h"
+#include "core/Assets.h"
 #include "core/Importar.h"
 #include "core/Incluidos.h"
 #include "emu/Nucleo.h"
@@ -29,6 +33,18 @@
 #include "ui/Vistas.h"
 
 namespace fs = std::filesystem;
+
+namespace {
+// Lee un archivo de los assets del APK (en otras plataformas, relativo a la carpeta actual).
+std::optional<std::vector<uint8_t>> leerAsset(const std::string& ruta) {
+  size_t tam = 0;
+  void* d = SDL_LoadFile(ruta.c_str(), &tam);
+  if (!d) return std::nullopt;
+  std::vector<uint8_t> v(static_cast<uint8_t*>(d), static_cast<uint8_t*>(d) + tam);
+  SDL_free(d);
+  return v;
+}
+}  // namespace
 
 namespace {
 
@@ -195,6 +211,26 @@ bool App::iniciar() {
     }
   } else {
     datos_ = op_.datos;
+  }
+#elif defined(__ANDROID__)
+  // Android: Datos en la carpeta interna de la app; el arte y lo incluido vienen dentro del APK
+  // (lista.txt los nombra) y se copian a <interna>/base cuando cambia la versión.
+  {
+    char* pref = SDL_GetPrefPath(nullptr, "Big Nemu");
+    fs::path interna = pref ? fs::u8path(pref) : fs::current_path();
+    SDL_free(pref);
+    datos_ = op_.datos.empty() ? interna / "Datos" : op_.datos;
+    base_ = interna / "base";
+    std::vector<std::string> lista;
+    if (auto l = leerAsset("lista.txt")) {
+      std::string texto(l->begin(), l->end()), linea;
+      std::istringstream in(texto);
+      while (std::getline(in, linea)) {
+        if (!linea.empty() && linea.back() == '\r') linea.pop_back();
+        lista.push_back(linea);
+      }
+    }
+    copiarAssets(lista, leerAsset, base_, kVersion);
   }
 #else
   datos_ = op_.datos.empty() ? base_ / "Datos" : op_.datos;

@@ -3,3 +3,9 @@ build-*.log
 third_party/
 dist/*.zip
 .superpowers/
+android/app/assets-generadas/
+android/app/libs/
+android/.gradle/
+android/app/.cxx/
+android/app/build/
+android/build/
