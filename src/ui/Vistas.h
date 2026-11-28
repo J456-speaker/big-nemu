@@ -51,6 +51,11 @@ struct InfoMusica {
   int volumen = 60;  // el menú puede cambiarlo (acción MusicaVolumen)
 };
 
+// ---- Controles táctiles (celular) ----
+#include "input/Tactil.h"
+void dibujarCapaTactil(const std::vector<BotonTactil>& botones, uint32_t apretados, ImVec2 pausa, float radioPausa,
+                       Tema& tema);
+
 void dibujarAviso(const EstadoVistaBiblioteca& e, Tema& tema);
 AccionBiblioteca dibujarBiblioteca(const Biblioteca& b, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica);
 

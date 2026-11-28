@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <map>
 #include <optional>
 #include <sstream>
 
@@ -124,6 +125,12 @@ class App {
   void actualizarTexturaJuego();
   Juego juego_;
   std::vector<SDL_Gamepad*> controles_;
+  // Controles táctiles: dedos apoyados (en coordenadas de ImGui) y si se muestran
+  std::map<SDL_FingerID, std::pair<float, float>> dedos_;
+  bool tactil_ = false;  // en Android, mientras no haya un control conectado
+  uint32_t apretadosTactil_ = 0;
+  ImVec2 posPausaTactil() const;
+  float radioPausaTactil() const;
   Modo modo_ = Modo::Biblioteca;
   // Transición al entrar o salir de un juego: la pantalla del juego sube o baja
   enum class Transicion { Ninguna, Entrar, Salir };
@@ -605,6 +612,25 @@ void App::procesarEventos() {
       case SDL_EVENT_DROP_FILE:
         if (ev.drop.data) soltados.push_back(fs::u8path(ev.drop.data));
         break;
+      case SDL_EVENT_FINGER_DOWN:
+      case SDL_EVENT_FINGER_MOTION: {
+        const ImVec2 t = ImGui::GetIO().DisplaySize;
+        float x = ev.tfinger.x * t.x, y = ev.tfinger.y * t.y;
+        dedos_[ev.tfinger.fingerID] = {x, y};
+        if (ev.type == SDL_EVENT_FINGER_DOWN && tactil_ && modo_ == Modo::Jugando) {
+          ImVec2 p = posPausaTactil();
+          float r = radioPausaTactil() * 1.3f;
+          if ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < r * r) {
+            modo_ = Modo::Pausa;
+            tema_.sonar("pausa");
+          }
+        }
+        break;
+      }
+      case SDL_EVENT_FINGER_UP:
+      case SDL_EVENT_FINGER_CANCELED:
+        dedos_.erase(ev.tfinger.fingerID);
+        break;
       case SDL_EVENT_GAMEPAD_ADDED:
         if (SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which)) {
           controles_.push_back(g);
@@ -735,6 +761,14 @@ void App::avanzarJuego(double dt) {
   if (modo_ != Modo::Jugando || !emu_) return;
   const bool* teclado = SDL_GetKeyboardState(nullptr);
   uint32_t botones = botonesDesde(ajustes_, juego_.consola, teclado, controles_);
+  apretadosTactil_ = 0;
+  if (tactil_) {
+    std::vector<std::pair<float, float>> dedos;
+    for (const auto& [id, p] : dedos_) dedos.push_back(p);
+    const ImVec2 t = ImGui::GetIO().DisplaySize;
+    apretadosTactil_ = botonesTactiles(distribucionTactil(juego_.consola, t.x, t.y, tema_.escalaDpi()), dedos);
+    botones |= apretadosTactil_;
+  }
   if (juego_.consola == Consola::N64) {
     auto ej = ejesDesde(ajustes_, juego_.consola, teclado, controles_);
     emu_->fijarEjes(ej[0], ej[1], ej[2], ej[3]);
@@ -817,6 +851,11 @@ void App::avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido)
   vistaBib_.avisar(Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control"))), ImGui::GetTime());
   tema_.sonar(sonido);
 }
+
+ImVec2 App::posPausaTactil() const {
+  return ImVec2(ImGui::GetIO().DisplaySize.x / 2, radioPausaTactil() * 1.4f);
+}
+float App::radioPausaTactil() const { return 22.f * tema_.escalaDpi(); }
 
 void App::dibujar() {
   SDL_SetRenderDrawColor(render_, 0, 0, 0, 255);
@@ -986,6 +1025,16 @@ void App::dibujar() {
       break;
   }
 
+#ifdef __ANDROID__
+  tactil_ = controles_.empty();  // con un control conectado, los botones táctiles se esconden
+#else
+  tactil_ = SDL_getenv_unsafe("BIGNEMU_TACTIL") != nullptr;  // pantallas táctiles de PC y pruebas
+#endif
+  if (tactil_ && modo_ == Modo::Jugando && trans_ == Transicion::Ninguna) {
+    const ImVec2 t = io.DisplaySize;
+    dibujarCapaTactil(distribucionTactil(juego_.consola, t.x, t.y, tema_.escalaDpi()), apretadosTactil_,
+                      posPausaTactil(), radioPausaTactil(), tema_);
+  }
   dibujarAviso(vistaBib_, tema_);
   ImGui::Render();
   SDL_SetRenderScale(render_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
