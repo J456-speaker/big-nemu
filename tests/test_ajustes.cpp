@@ -2,7 +2,7 @@
 #include "util.h"
 #include "settings/Ajustes.h"
 #include "input/Controles.h"
-#include "emu/Emulador.h"
+#include "emu/Nucleo.h"
 #include <SDL3/SDL.h>
 
 TEST_CASE("ajustes: predeterminados tienen los 10 botones") {

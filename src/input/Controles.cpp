@@ -2,10 +2,10 @@
 
 #include <SDL3/SDL.h>
 
-#include "emu/Emulador.h"
+#include "emu/Nucleo.h"
 
 namespace {
-uint16_t bitDe(const std::string& n) {
+uint32_t bitDe(const std::string& n) {
   if (n == "A") return Boton::A;
   if (n == "B") return Boton::B;
   if (n == "Select") return Boton::Select;
@@ -21,8 +21,8 @@ uint16_t bitDe(const std::string& n) {
 constexpr int kUmbralStick = 16000;
 }  // namespace
 
-uint16_t botonesDesde(const Ajustes& a, const bool* teclado, const std::vector<SDL_Gamepad*>& controles) {
-  uint16_t b = 0;
+uint32_t botonesDesde(const Ajustes& a, const bool* teclado, const std::vector<SDL_Gamepad*>& controles) {
+  uint32_t b = 0;
   for (const auto& [nombre, sc] : a.teclas)
     if (teclado && sc > 0 && sc < SDL_SCANCODE_COUNT && teclado[sc]) b |= bitDe(nombre);
   for (SDL_Gamepad* g : controles) {

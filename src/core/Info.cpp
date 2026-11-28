@@ -1,14 +1,19 @@
 #include "core/Info.h"
 
 #include <SDL3/SDL.h>
-#include <mgba/flags.h>
-#include <mgba/core/version.h>
 
 #include "version.h"
 
 #include <cctype>
 
-std::vector<std::pair<std::string, std::string>> infoPrograma() {
+std::vector<std::pair<std::string, std::string>> infoPrograma(
+    const std::vector<std::pair<Consola, InfoNucleo>>& nucleos) {
+  auto nucleo = [&](std::initializer_list<Consola> cs) -> std::string {
+    for (const auto& [c, i] : nucleos)
+      for (Consola x : cs)
+        if (c == x) return i.version.empty() ? i.nombre : i.nombre + " " + i.version;
+    return "no encontrado";
+  };
   int v = SDL_GetVersion();
   std::string sdl = std::to_string(SDL_VERSIONNUM_MAJOR(v)) + "." + std::to_string(SDL_VERSIONNUM_MINOR(v)) + "." +
                     std::to_string(SDL_VERSIONNUM_MICRO(v));
@@ -21,12 +26,12 @@ std::vector<std::pair<std::string, std::string>> infoPrograma() {
   return {
       {"Programa", kNombre},
       {"Versión", kVersion},
-      {u8"Núcleo GB / GBC / GBA", std::string(projectName) + " " + projectVersion},
-      {u8"Núcleo NES", u8"FCEUmm (llega en la versión 3)"},
-      {u8"Núcleo SNES", u8"Snes9x (llega en la versión 3)"},
+      {u8"Núcleo GB / GBC / GBA", nucleo({Consola::GB, Consola::GBC, Consola::GBA})},
+      {u8"Núcleo NES", nucleo({Consola::NES})},
+      {u8"Núcleo SNES", nucleo({Consola::SNES})},
       {u8"Núcleo N64", u8"Mupen64Plus-Next (llega en la versión 3)"},
-      {"Consolas", "Game Boy, Game Boy Color y Game Boy Advance"},
-      {"Formatos", ".gba, .gb, .gbc y .zip"},
+      {"Consolas", "Game Boy, Game Boy Color, Game Boy Advance, NES y Super Nintendo"},
+      {"Formatos", ".gba, .gb, .gbc, .nes, .sfc, .smc y .zip"},
       {"BIOS", "Incluido en mGBA (no hace falta el de Nintendo)"},
       {"Sistema", sistema},
       {"SDL", sdl},

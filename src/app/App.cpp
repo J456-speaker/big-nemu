@@ -15,7 +15,8 @@
 #include "core/Idioma.h"
 #include "core/Importar.h"
 #include "core/Incluidos.h"
-#include "emu/Emulador.h"
+#include "emu/Nucleo.h"
+#include "emu/Nucleos.h"
 #include "emu/Ritmo.h"
 #include "version.h"
 #include "imgui.h"
@@ -102,7 +103,9 @@ class App {
   Tema tema_;
   std::unique_ptr<Biblioteca> bib_;
   Ajustes ajustes_;
-  std::unique_ptr<Emulador> emu_;
+  std::unique_ptr<Nucleo> emu_;
+  std::vector<std::pair<Consola, InfoNucleo>> nucleos_;  // los que hay en Nucleos/, para "Acerca de"
+  void actualizarTexturaJuego();
   Juego juego_;
   std::vector<SDL_Gamepad*> controles_;
   Modo modo_ = Modo::Biblioteca;
@@ -269,6 +272,9 @@ bool App::iniciar() {
     // juego y canción de fábrica (la canción también llega a quien actualiza)
     int antes = ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0);
     agregarIncluidos(base_ / "Incluidos", *bib_, *musica_, ajustes_);
+    for (Consola c : {Consola::GBA, Consola::NES, Consola::SNES})
+      if (auto i = leerInfoNucleo(rutaNucleo(base_ / "Nucleos", c))) nucleos_.push_back({c, *i});
+    vistaAjustes_.nucleos = nucleos_;
     if (antes != ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0)) guardarAjustes(datos_, ajustes_);
   }
   if (!musica_->canciones().empty()) {
@@ -348,7 +354,8 @@ void App::jugar(const std::string& id) {
     tema_.sonar("error");
     return;
   }
-  emu_ = Emulador::abrir(*rom, bib_->rutaPartida(*j), kFrecuencia, err);
+  emu_.reset();  // solo puede haber un núcleo abierto a la vez
+  emu_ = Nucleo::abrir(rutaNucleo(base_ / "Nucleos", rom->consola), *rom, bib_->rutaPartida(*j), err);
   if (!emu_) {
     vistaBib_.avisar(Tm(err), ImGui::GetTime());
     tema_.sonar("error");
@@ -357,11 +364,12 @@ void App::jugar(const std::string& id) {
   juego_ = *j;
   bib_->marcarJugado(id);
   if (texJuego_) SDL_DestroyTexture(texJuego_);
-  texJuego_ = SDL_CreateTexture(render_, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, emu_->ancho(),
-                                emu_->alto());
-  SDL_SetTextureScaleMode(texJuego_, ajustes_.suavizado ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+  texJuego_ = nullptr;
+  actualizarTexturaJuego();
   if (audio_) {
     SDL_ClearAudioStream(audio_);
+    SDL_AudioSpec origen{SDL_AUDIO_S16, 2, emu_->frecuenciaAudio()};  // cada núcleo trae su frecuencia
+    SDL_SetAudioStreamFormat(audio_, &origen, nullptr);
     SDL_SetAudioStreamFrequencyRatio(audio_, 1.0f);
   }
   acumulado_ = 0;
@@ -679,7 +687,7 @@ void App::procesarEventos() {
 void App::avanzarJuego(double dt) {
   if (modo_ != Modo::Jugando || !emu_) return;
   const bool* teclado = SDL_GetKeyboardState(nullptr);
-  uint16_t botones = botonesDesde(ajustes_, teclado, controles_);
+  uint32_t botones = botonesDesde(ajustes_, teclado, controles_);
   bool rapido = teclado[SDL_SCANCODE_SPACE];
 
   auto ejecutar = [&](bool conAudio) {
@@ -704,7 +712,7 @@ void App::avanzarJuego(double dt) {
       ++hechos;
     }
     if (audio_) {
-      double cola = SDL_GetAudioStreamQueued(audio_) / (double)(kFrecuencia * kBytesPorCuadroAudio);
+      double cola = SDL_GetAudioStreamQueued(audio_) / (double)(emu_->frecuenciaAudio() * kBytesPorCuadroAudio);
       if (cola > kColaEmergencia) {
         SDL_ClearAudioStream(audio_);  // solo tras un atasco grande (p. ej. la ventana se movió)
       } else {
@@ -713,7 +721,21 @@ void App::avanzarJuego(double dt) {
       }
     }
   }
+  actualizarTexturaJuego();
   SDL_UpdateTexture(texJuego_, nullptr, emu_->imagen(), emu_->ancho() * 4);
+}
+
+// La imagen puede cambiar de tamaño en pleno juego (p. ej. SNES en alta resolución).
+void App::actualizarTexturaJuego() {
+  float w = 0, h = 0;
+  if (texJuego_) SDL_GetTextureSize(texJuego_, &w, &h);
+  if (texJuego_ && (int)w == emu_->ancho() && (int)h == emu_->alto()) return;
+  if (texJuego_) SDL_DestroyTexture(texJuego_);
+  texJuego_ = SDL_CreateTexture(render_, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, emu_->ancho(),
+                                emu_->alto());
+  SDL_SetTextureScaleMode(texJuego_, ajustes_.suavizado ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+  juegoAncho_ = emu_->ancho();
+  juegoAlto_ = emu_->alto();
 }
 
 void App::dibujarJuego() { dibujarPanelJuego(0); }

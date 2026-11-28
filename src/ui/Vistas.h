@@ -1,4 +1,6 @@
 #pragma once
+#include "core/Rom.h"
+#include "emu/Nucleo.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -54,6 +56,7 @@ struct EstadoVistaAjustes {
   int botonCapturado = -1;       // lo llena la app con el siguiente botón del control
   std::string carpetaDatos;      // para la pestaña "Acerca de"
   bool pedirImportar = false;
+  std::vector<std::pair<Consola, InfoNucleo>> nucleos;  // núcleos encontrados, para "Acerca de"
   bool abrirAcercaDe = false;    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
 };
 // Devuelve true cuando la persona cierra la ventana de ajustes.

@@ -140,7 +140,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       if (ImGui::BeginTable("##info", 2, ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("a", ImGuiTableColumnFlags_WidthStretch, 0.8f);
         ImGui::TableSetupColumn("b", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        for (const auto& [k, v] : infoPrograma()) {
+        for (const auto& [k, v] : infoPrograma(e.nucleos)) {
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
           ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));

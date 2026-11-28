@@ -3,21 +3,9 @@ project(Emulador C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(PRUEBAS "Compilar pruebas" ON)
-set(MGBA_BUILD "" CACHE PATH "Carpeta de compilación de libmgba")
 set(TP ${CMAKE_SOURCE_DIR}/third_party)
 
 find_package(SDL3 REQUIRED CONFIG)
-
-# mGBA (estático)
-add_library(mgba STATIC IMPORTED)
-set_target_properties(mgba PROPERTIES IMPORTED_LOCATION ${MGBA_BUILD}/libmgba.a)
-target_include_directories(mgba INTERFACE ${TP}/mgba/include ${MGBA_BUILD}/include)
-target_compile_definitions(mgba INTERFACE M_CORE_GBA M_CORE_GB)
-if(WIN32)
-  target_link_libraries(mgba INTERFACE ws2_32 shlwapi)
-else()
-  target_link_libraries(mgba INTERFACE m pthread)
-endif()
 
 add_library(terceros STATIC ${TP}/miniz/miniz.c)
 target_compile_definitions(terceros PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES)
@@ -27,7 +15,10 @@ file(GLOB_RECURSE NUCLEO_SRC CONFIGURE_DEPENDS src/core/*.cpp src/library/*.cpp 
 add_library(emucore STATIC ${NUCLEO_SRC} src/version.h)
 set_target_properties(emucore PROPERTIES LINKER_LANGUAGE CXX)
 target_include_directories(emucore PUBLIC src)
-target_link_libraries(emucore PUBLIC mgba terceros SDL3::SDL3)
+target_link_libraries(emucore PUBLIC terceros SDL3::SDL3)
+if(NOT WIN32)
+  target_link_libraries(emucore PUBLIC m pthread)
+endif()
 
 add_library(imgui STATIC ${TP}/imgui/imgui.cpp ${TP}/imgui/imgui_draw.cpp ${TP}/imgui/imgui_tables.cpp
   ${TP}/imgui/imgui_widgets.cpp ${TP}/imgui/backends/imgui_impl_sdl3.cpp ${TP}/imgui/backends/imgui_impl_sdlrenderer3.cpp)

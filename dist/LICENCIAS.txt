@@ -1,9 +1,15 @@
 LICENCIAS DE COMPONENTES DE TERCEROS
 ====================================
 
+Big Nemu es software libre y gratuito bajo la GNU GPL versión 3 (ver la carpeta
+Licencias). Nunca se cobra por él.
+
 Este programa usa los siguientes componentes. Se agradece a sus autores.
 
-mGBA 0.10.5 (Mozilla Public License 2.0) - https://mgba.io
+mGBA 0.10.5, núcleo de GB, GBC y GBA (Mozilla Public License 2.0) - https://mgba.io
+FCEUmm, núcleo de NES (GNU GPL 2; texto en Licencias) - https://github.com/libretro/libretro-fceumm
+Snes9x, núcleo de SNES (licencia propia, solo uso no comercial; texto en Licencias) - https://github.com/libretro/snes9x
+Cabecera libretro.h (MIT) - https://github.com/libretro/libretro-common
   Se usa sin modificaciones. Código fuente: https://github.com/mgba-emu/mgba/tree/0.10.5
 SDL 3.4.20 (licencia zlib) - https://libsdl.org
 Dear ImGui 1.92.9 (MIT) - https://github.com/ocornut/imgui
