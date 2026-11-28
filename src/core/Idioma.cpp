@@ -44,6 +44,9 @@ const std::unordered_map<std::string, const char*>& tabla() {
       {"Vuelve a la biblioteca para agregar juegos.", "Go back to the library to add games."},
       {"Juegos de GBA, GB, GBC, NES y SNES", "GBA, GB, GBC, NES and SNES games"},
       {"Todas", "All"},
+      {"El núcleo no pudo abrir este juego.", "The core couldn't open this game."},
+      {"Ya hay un juego abierto.", "A game is already open."},
+      {"No se pudo preparar el juego en la carpeta temporal.", "Couldn't prepare the game in the temporary folder."},
       {"Todos", "All games"},
       {"+ Carpeta", "+ Folder"},
       {"Crea una carpeta para ordenar tus juegos", "Create a folder to sort your games"},
@@ -207,6 +210,7 @@ const std::pair<const char*, const char*> kPrefijos[] = {
     {"Se quitó ", "Removed "},
     {"Control conectado: ", "Controller connected: "},
     {"Se borró la carpeta ", "Deleted folder "},
+    {"No se encontró el núcleo ", "Core not found: "},
     {"Control desconectado: ", "Controller disconnected: "},
 };
 

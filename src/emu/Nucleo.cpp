@@ -114,7 +114,7 @@ struct NucleoInterno {
         !set_audio_sample || !set_audio_sample_batch || !set_input_poll || !set_input_state || !load_game ||
         !unload_game || !run || !reset || !serialize_size || !serialize || !unserialize || !get_memory_data ||
         !get_memory_size) {
-      error = "El núcleo " + libreria.filename().u8string() + " está dañado.";
+      error = "No se encontró el núcleo " + libreria.filename().u8string() + ".";  // falta o está dañado
       return false;
     }
     retro_system_info si{};

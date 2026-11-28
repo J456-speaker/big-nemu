@@ -172,3 +172,17 @@ TEST_CASE("nucleo: archivos de núcleo por consola") {
   CHECK(std::string(archivoNucleo(Consola::NES)) == "fceumm_libretro");
   CHECK(std::string(archivoNucleo(Consola::SNES)) == "snes9x_libretro");
 }
+
+TEST_CASE("nucleo: SNES .smc con 512 bytes de copiadora arranca igual") {
+  CarpetaTemporal t;
+  auto d = leerTodo(romPrueba("HelloWorld.sfc"));
+  d.insert(d.begin(), 512, 0);
+  escribirTodo(t.ruta / "hola.smc", d);
+  std::string err;
+  auto r = cargarRom(t.ruta / "hola.smc", err);
+  REQUIRE_MESSAGE(r, err);
+  auto e = Nucleo::abrir(rutaNucleo(PRUEBAS_NUCLEOS, r->consola), *r, t.ruta / "s.sav", err);
+  REQUIRE_MESSAGE(e, err);
+  for (int i = 0; i < 120; ++i) e->ejecutarCuadro(0);
+  CHECK(coloresDistintos(*e) > 1);
+}

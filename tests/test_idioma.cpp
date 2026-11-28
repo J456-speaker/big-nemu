@@ -42,3 +42,10 @@ TEST_CASE("idioma: mensaje de quitar juego") {
   IdiomaTemporal i(Idioma::EN);
   CHECK(Tm(u8"Se quitó MICROCITY de la biblioteca.") == "Removed MICROCITY from the library.");
 }
+
+TEST_CASE("idioma: los errores de los núcleos se traducen") {
+  fijarIdioma(Idioma::EN);
+  CHECK(Tm("No se encontró el núcleo snes9x_libretro.dll.") == "Core not found: snes9x_libretro.dll.");
+  CHECK(Tm("El núcleo no pudo abrir este juego.") == "The core couldn't open this game.");
+  fijarIdioma(Idioma::ES);
+}

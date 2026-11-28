@@ -62,6 +62,12 @@ PORTADAS
   ventana con el juego seleccionado, o usar clic derecho > Poner portada / Quitar portada.
   Con control: botón X sobre el juego. Las portadas se guardan en Datos\Portadas.
 
+CARPETAS
+  Ordena tus juegos en carpetas: toca "+ Carpeta" debajo de la barra de arriba, o haz
+  clic derecho en un espacio vacío > "Nueva carpeta...". Para meter un juego, clic
+  derecho sobre él > "Mover a carpeta". Clic derecho sobre una carpeta para renombrarla
+  o borrarla; al borrarla, sus juegos se quedan en la biblioteca.
+
 ACERCA DE
   En Ajustes > Acerca de ves la versión, los núcleos (mGBA, FCEUmm y Snes9x), las consolas que
   emula, dónde se guardan tus datos (con un botón para abrir esa carpeta) y los créditos.
