@@ -26,6 +26,7 @@ struct EstadoVistaBiblioteca {
   Orden orden = Orden::Recientes;
   int consola = 0;  // filtro: 0 = todas, 1 GB, 2 GBC, 3 GBA, 4 NES, 5 SNES
   std::string carpeta;            // carpeta que se está viendo ("" = todos los juegos)
+  bool tactil = false;            // celular: tocar el juego elegido lo abre; mantener presionado abre su menú
   // Ventana para escribir el nombre de una carpeta: nueva (renombrando vacío) o para renombrar
   bool pedirNombreCarpeta = false;
   std::string renombrando;

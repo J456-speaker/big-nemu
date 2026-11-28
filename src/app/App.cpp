@@ -18,6 +18,7 @@
 #include "core/Fondos.h"
 #include "core/Idioma.h"
 #include "core/Assets.h"
+#include "core/Entrante.h"
 #include "core/Importar.h"
 #include "core/Incluidos.h"
 #include "emu/Nucleo.h"
@@ -34,6 +35,8 @@
 #include "ui/Vistas.h"
 
 namespace fs = std::filesystem;
+
+std::string nombreVisibleAndroid(const std::string& uri);  // ArchivosAndroid.cpp
 
 namespace {
 // Lee un archivo de los assets del APK (en otras plataformas, relativo a la carpeta actual).
@@ -94,6 +97,8 @@ class App {
   void avanzarJuego(double dt);
   void dibujar();
   void agregarArchivos(const std::vector<fs::path>& archivos);
+  // Android: lo elegido llega como content://; se copia con su nombre real a Datos/.entrante
+  fs::path traer(const fs::path& p);
   void abrirDialogoAgregar();
   void jugar(const std::string& id);
   void salirDelJuego();
@@ -278,6 +283,11 @@ bool App::iniciar() {
   SDL_WindowFlags banderas = SDL_WINDOW_RESIZABLE;
 #ifdef __APPLE__
   banderas |= SDL_WINDOW_HIGH_PIXEL_DENSITY;  // nítido en pantallas Retina
+#endif
+#ifdef __ANDROID__
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait");
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");  // "atrás" lo maneja Big Nemu
+  vistaBib_.tactil = true;
 #endif
   ventana_ = SDL_CreateWindow(kNombre, ancho, alto, banderas);
   if (!ventana_) return false;
@@ -612,6 +622,15 @@ void App::procesarEventos() {
       case SDL_EVENT_DROP_FILE:
         if (ev.drop.data) soltados.push_back(fs::u8path(ev.drop.data));
         break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND:
+        // Android puede cerrar la app en segundo plano: se guarda todo antes
+        if (emu_) {
+          emu_->guardarPartida();
+          emu_->guardarEstado(bib_->rutaEstado(juego_, 0));  // estado automático (no ocupa los 4 espacios)
+          if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
+        }
+        guardarAjustes(datos_, ajustes_);
+        break;
       case SDL_EVENT_FINGER_DOWN:
       case SDL_EVENT_FINGER_MOTION: {
         const ImVec2 t = ImGui::GetIO().DisplaySize;
@@ -684,7 +703,10 @@ void App::procesarEventos() {
           ajustes_.pantallaCompleta = !ajustes_.pantallaCompleta;
           aplicarPantallaCompleta();
           guardarAjustes(datos_, ajustes_);
-        } else if (ev.key.scancode == SDL_SCANCODE_ESCAPE) {
+        } else if (ev.key.scancode == SDL_SCANCODE_ESCAPE || ev.key.scancode == SDL_SCANCODE_AC_BACK) {
+          // Esc en la PC y el botón "atrás" del celular hacen lo mismo
+          if (modo_ == Modo::Biblioteca && ev.key.scancode == SDL_SCANCODE_AC_BACK && !vistaBib_.carpeta.empty())
+            vistaBib_.carpeta.clear();
           if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
           else if (modo_ == Modo::Pausa) modo_ = Modo::Jugando;
           else if (modo_ == Modo::Ajustes) {
@@ -704,7 +726,7 @@ void App::procesarEventos() {
     soltados.insert(soltados.end(), pendientes_.begin(), pendientes_.end());
     pendientes_.clear();
     canciones.swap(pendientesMusica_);
-    for (const auto& p : pendientesPortada_) ponerPortada(idPortadaPendiente_, p);
+    for (const auto& p : pendientesPortada_) ponerPortada(idPortadaPendiente_, traer(p));
     pendientesPortada_.clear();
   }
   std::vector<fs::path> fondosNuevos;
@@ -718,6 +740,8 @@ void App::procesarEventos() {
     aImportar.swap(pendientesImportar_);
   }
   for (const auto& c : aImportar) importarAnteriores(c);
+  for (auto* lista : {&soltados, &canciones, &fondosNuevos})
+    for (auto& p : *lista) p = traer(p);
   for (auto it = soltados.begin(); it != soltados.end();) {  // los .mp3 soltados van a la música
     std::string e = it->extension().u8string();
     std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -755,6 +779,15 @@ void App::procesarEventos() {
       agregarArchivos(soltados);
     }
   }
+  std::error_code ec;
+  if (fs::exists(datos_ / ".entrante", ec)) fs::remove_all(datos_ / ".entrante", ec);  // copias ya usadas
+}
+
+fs::path App::traer(const fs::path& p) {
+  std::string u = p.u8string();
+  if (!esRutaDeContenido(u)) return p;
+  auto copia = copiarEntrante(u, nombreVisibleAndroid(u), datos_ / ".entrante");
+  return copia ? *copia : p;
 }
 
 void App::avanzarJuego(double dt) {

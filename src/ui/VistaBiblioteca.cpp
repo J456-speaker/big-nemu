@@ -461,7 +461,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
         }
         bool encima = ImGui::IsItemHovered(), foco = ImGui::IsItemFocused() && ImGui::GetIO().NavVisible;
         if (ImGui::IsItemFocused()) focoAhora = "carpeta:" + nombre;
-        if (pulsado) {
+        if (pulsado && !ImGui::IsPopupOpen("##menuCarpeta")) {
           if (esNueva) {
             e.pedirNombreCarpeta = true;
             e.renombrando.clear();
@@ -481,6 +481,9 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
               accion = {AccionBiblioteca::MoverACarpeta, std::string((const char*)p->Data), nombre};
             ImGui::EndDragDropTarget();
           }
+          if (e.tactil && ImGui::IsItemActive() && ImGui::GetIO().MouseDownDuration[0] > 0.5f &&
+              !ImGui::IsPopupOpen("##menuCarpeta"))
+            ImGui::OpenPopup("##menuCarpeta");
           if (ImGui::BeginPopupContextItem("##menuCarpeta")) {
             if (ImGui::MenuItem(T("Abrir"))) e.carpeta = nombre;
             if (ImGui::MenuItem(T("Renombrar..."))) {
@@ -513,9 +516,23 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       bool encima = ImGui::IsItemHovered();
       bool foco = ImGui::IsItemFocused() && ImGui::GetIO().NavVisible;
       if (ImGui::IsItemFocused()) focoAhora = j.id;
-      if (pulsado) {
-        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) e.seleccionado = j.id;
-        else accion = {AccionBiblioteca::Jugar, j.id};  // Enter o botón A del control
+      // Celular: mantener presionado medio segundo (sin arrastrar) abre el menú del juego
+      bool menuPorToque = e.tactil && ImGui::IsItemActive() && ImGui::GetIO().MouseDownDuration[0] > 0.5f &&
+                          ImGui::GetMouseDragDelta(0).x * ImGui::GetMouseDragDelta(0).x +
+                                  ImGui::GetMouseDragDelta(0).y * ImGui::GetMouseDragDelta(0).y <
+                              100 && !ImGui::IsPopupOpen("##menu");
+      if (menuPorToque) {
+        ImGui::OpenPopup("##menu");
+        e.seleccionado = j.id;
+      }
+      if (pulsado && !ImGui::IsPopupOpen("##menu")) {
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+          // celular: tocar el juego que ya estaba elegido lo abre (como en la 3DS)
+          if (e.tactil && e.seleccionado == j.id) accion = {AccionBiblioteca::Jugar, j.id};
+          e.seleccionado = j.id;
+        } else {
+          accion = {AccionBiblioteca::Jugar, j.id};  // Enter o botón A del control
+        }
       }
       if (encima && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) accion = {AccionBiblioteca::Jugar, j.id};
       if (ImGui::IsItemFocused() &&
