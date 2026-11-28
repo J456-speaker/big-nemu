@@ -7,13 +7,12 @@ cd "$(dirname "$0")/.."
 SALIDA=$(mkdir -p "$1" && cd "$1" && pwd)
 NDK=${ANDROID_NDK:?falta ANDROID_NDK}
 J=$(nproc)
-NDKB=(APP_ABI=arm64-v8a APP_PLATFORM=android-26 NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk
-      NDK_APPLICATION_MK=jni/Application.mk "-j$J")
+NDKB=(APP_ABI=arm64-v8a APP_PLATFORM=android-26 "-j$J")  # se corre dentro de jni/, como RetroArch
 
 # FCEUmm (NES) y Snes9x (SNES): ndk-build con su propio jni/Android.mk
-(cd third_party/libretro-fceumm && "$NDK/ndk-build" "${NDKB[@]}" > /dev/null)
+(cd third_party/libretro-fceumm/jni && "$NDK/ndk-build" "${NDKB[@]}" > /dev/null)
 cp third_party/libretro-fceumm/libs/arm64-v8a/libretro.so "$SALIDA/libfceumm_libretro.so"
-(cd third_party/snes9x/libretro && "$NDK/ndk-build" "${NDKB[@]}" > /dev/null)
+(cd third_party/snes9x/libretro/jni && "$NDK/ndk-build" "${NDKB[@]}" > /dev/null)
 cp third_party/snes9x/libretro/libs/arm64-v8a/libretro.so "$SALIDA/libsnes9x_libretro.so"
 
 # mGBA (GB, GBC, GBA): CMake con el NDK, solo el núcleo libretro
