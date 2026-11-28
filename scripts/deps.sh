@@ -19,6 +19,7 @@ if [ ! -d SDL3-mingw ]; then curl -sSLf https://github.com/libsdl-org/SDL/releas
 [ -d mupen64plus-libretro-nx ] || git clone -q --depth 1 https://github.com/libretro/mupen64plus-libretro-nx
 [ -d libretro-common ] || git clone -q --depth 1 https://github.com/libretro/libretro-common
 cp -f libretro-common/include/libretro.h libretro.h
+mkdir -p roms
 if [ ! -f roms/FillRectangle.z64 ]; then
   TMPN="$(mktemp -d)"
   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/PeterLemon/N64 "$TMPN/n64"
