@@ -29,5 +29,7 @@ std::filesystem::path rutaNucleo(const std::filesystem::path& carpeta, Consola c
 #else
   const char* ext = ".so";
 #endif
+#if !defined(__ANDROID__)
   return carpeta / (std::string(archivoNucleo(c)) + ext);
+#endif
 }
