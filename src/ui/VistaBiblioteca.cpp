@@ -286,16 +286,78 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cambiar idioma"));
   ImGui::SameLine();
   if (BotonAnimado(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
-  ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
+  ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 12 * dpi);
+
+  // ---- Carpetas: "Todos", las del jugador y "+ Carpeta" ----
+  {
+    if (!e.carpeta.empty() &&
+        std::find(bib.carpetas().begin(), bib.carpetas().end(), e.carpeta) == bib.carpetas().end())
+      e.carpeta.clear();  // la carpeta que se veía ya no existe
+    ImGui::SetCursorPosX(ImGui::GetStyle().WindowPadding.x + 8 * dpi);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 20 * dpi);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14 * dpi, 5 * dpi));
+    auto chip = [&](const std::string& etiqueta, const std::string& id, bool activo) {
+      if (activo) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+      bool r = BotonAnimado((etiqueta + "##chip" + id).c_str());
+      if (activo) ImGui::PopStyleColor();
+      return r;
+    };
+    if (chip(T("Todos"), "", e.carpeta.empty())) e.carpeta.clear();
+    for (const auto& nombre : bib.carpetas()) {
+      ImGui::SameLine();
+      if (ImGui::GetCursorPosX() + ImGui::CalcTextSize(nombre.c_str()).x + 40 * dpi > ImGui::GetWindowWidth())
+        ImGui::NewLine();  // muchas carpetas: siguen en otra línea
+      if (chip(nombre, nombre, e.carpeta == nombre)) e.carpeta = nombre;
+      if (ImGui::BeginPopupContextItem(("##menuCarpeta" + nombre).c_str())) {
+        if (ImGui::MenuItem(T("Renombrar..."))) {
+          e.pedirNombreCarpeta = true;
+          e.renombrando = nombre;
+          std::snprintf(e.nombreCarpeta, sizeof e.nombreCarpeta, "%s", nombre.c_str());
+          e.errorCarpeta.clear();
+        }
+        if (ImGui::MenuItem(T("Borrar carpeta"))) accion = {AccionBiblioteca::BorrarCarpeta, nombre};
+        ImGui::EndPopup();
+      }
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Clic derecho: renombrar o borrar"));
+    }
+    ImGui::SameLine();
+    if (BotonAnimado(T("+ Carpeta"))) {
+      e.pedirNombreCarpeta = true;
+      e.renombrando.clear();
+      e.nombreCarpeta[0] = 0;
+            e.errorCarpeta.clear();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Crea una carpeta para ordenar tus juegos"));
+    ImGui::PopStyleVar(2);
+    ImGui::Dummy(ImVec2(0, 6 * dpi));
+  }
+
+  // Clic derecho en un espacio vacío: crear carpeta
+  if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+    ImGui::OpenPopup("##menuVacio");
+  if (ImGui::BeginPopup("##menuVacio")) {
+    if (ImGui::MenuItem(T("Nueva carpeta..."))) {
+      e.pedirNombreCarpeta = true;
+      e.renombrando.clear();
+      e.nombreCarpeta[0] = 0;
+            e.errorCarpeta.clear();
+    }
+    if (ImGui::MenuItem(T("Agregar juegos"))) accion.tipo = AccionBiblioteca::Agregar;
+    ImGui::EndPopup();
+  }
 
   // ---- Rejilla de juegos ----
   static const Consola kConsolasFiltro[] = {Consola::GB, Consola::GB, Consola::GBC, Consola::GBA, Consola::NES,
                                             Consola::SNES};
   auto juegos = bib.listar(e.filtro, e.orden,
-                           e.consola > 0 ? std::optional<Consola>(kConsolasFiltro[e.consola]) : std::nullopt);
+                           e.consola > 0 ? std::optional<Consola>(kConsolasFiltro[e.consola]) : std::nullopt,
+                           e.carpeta.empty() ? std::nullopt : std::optional<std::string>(e.carpeta));
   if (juegos.empty()) {
     const char* lineas[2] = {T("Ningún juego coincide con la búsqueda."), ""};
-    if (!e.filtro[0] && e.consola == 0) {
+    if (!e.carpeta.empty() && !e.filtro[0] && e.consola == 0) {
+      lineas[0] = T("Esta carpeta está vacía.");
+      lineas[1] = T("Clic derecho en un juego > «Mover a carpeta» para traerlo aquí.");
+    } else if (!e.filtro[0] && e.consola == 0) {
       lineas[0] = T("Todavía no tienes juegos.");
       lineas[1] = T("Arrastra juegos (.gba, .gb, .gbc, .nes, .sfc) aquí o usa «Agregar juegos».");
     }
@@ -307,7 +369,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::TextUnformatted(l);
     }
     ImGui::PopStyleColor();
-    if (!e.filtro[0] && e.consola == 0) {
+    if (!e.filtro[0] && e.consola == 0 && e.carpeta.empty()) {
       ImGui::Spacing();
       float bw = 300 * dpi;
       ImGui::SetCursorPosX(std::max(0.f, (area.x - bw) / 2));
@@ -354,6 +416,22 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
         if (ImGui::MenuItem(T("Jugar"))) accion = {AccionBiblioteca::Jugar, j.id};
         if (ImGui::MenuItem(T("Poner portada..."))) accion = {AccionBiblioteca::PonerPortada, j.id};
         if (tienePortada && ImGui::MenuItem(T("Quitar portada"))) accion = {AccionBiblioteca::QuitarPortada, j.id};
+        if (ImGui::BeginMenu(T("Mover a carpeta"))) {
+          for (const auto& nombre : bib.carpetas())
+            if (ImGui::MenuItem(nombre.c_str(), nullptr, j.carpeta == nombre))
+              accion = {AccionBiblioteca::MoverACarpeta, j.id, nombre};
+          if (!bib.carpetas().empty()) ImGui::Separator();
+          if (ImGui::MenuItem(T("Nueva carpeta..."))) {
+            e.pedirNombreCarpeta = true;
+            e.renombrando.clear();
+            e.moverAlCrear = j.id;
+            e.nombreCarpeta[0] = 0;
+            e.errorCarpeta.clear();
+          }
+          ImGui::EndMenu();
+        }
+        if (!j.carpeta.empty() && ImGui::MenuItem(T("Sacar de la carpeta")))
+          accion = {AccionBiblioteca::MoverACarpeta, j.id, ""};
         if (ImGui::MenuItem(T("Eliminar"))) e.confirmarEliminar = j.id;
         ImGui::EndPopup();
       }
@@ -405,6 +483,39 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     if (BotonAnimado(t, ImVec2(bw, 0))) accion.tipo = AccionBiblioteca::JuegosGratis;
     if (ImGui::IsItemHovered())
       ImGui::SetTooltip(T("Abre Homebrew Hub: juegos gratis y legales hechos por fans para GB, GBC y GBA."));
+  }
+
+  // ---- Nombre de carpeta (nueva o renombrar) ----
+  const char* tituloCarpeta = e.renombrando.empty() ? T("Nueva carpeta") : T("Renombrar carpeta");
+  std::string idVentana = std::string(tituloCarpeta) + "###carpeta";
+  if (e.pedirNombreCarpeta) {
+    ImGui::OpenPopup(idVentana.c_str());
+    e.pedirNombreCarpeta = false;
+  }
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  if (ImGui::BeginPopupModal(idVentana.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+    ImGui::SetNextItemWidth(300 * dpi);
+    bool enter = ImGui::InputTextWithHint("##nombre", T("Nombre de la carpeta"), e.nombreCarpeta,
+                                          sizeof e.nombreCarpeta, ImGuiInputTextFlags_EnterReturnsTrue);
+    if (!e.errorCarpeta.empty()) {
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.acento));
+      ImGui::TextUnformatted(T(e.errorCarpeta.c_str()));
+      ImGui::PopStyleColor();
+    }
+    ImGui::Spacing();
+    if (BotonAnimado(T("Listo"), ImVec2(145 * dpi, 0)) || enter) {
+      // la biblioteca revisa el nombre; si hay error, App lo deja en errorCarpeta y se vuelve a abrir
+      accion = e.renombrando.empty() ? AccionBiblioteca{AccionBiblioteca::CrearCarpeta, e.moverAlCrear, e.nombreCarpeta}
+                                     : AccionBiblioteca{AccionBiblioteca::RenombrarCarpeta, e.renombrando, e.nombreCarpeta};
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (BotonAnimado(T("Cancelar"), ImVec2(145 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+      e.moverAlCrear.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
   }
 
   // ---- Confirmar eliminación ----

@@ -15,6 +15,7 @@ struct Juego {
   std::string archivo;   // relativo a Datos/Juegos/
   int64_t agregado = 0;  // segundos Unix
   int64_t ultimaVez = 0; // 0 = nunca
+  std::string carpeta;   // carpeta personalizada; vacío = sin carpeta
 };
 
 enum class Orden { Recientes, Nombre };
@@ -26,9 +27,16 @@ class Biblioteca {
   ResultadoAgregar agregar(const std::filesystem::path& archivo);
   void eliminar(const std::string& id);
   void marcarJugado(const std::string& id);
-  // Juegos cuyo título contiene "filtro"; si se da "consola", solo los de esa consola.
+  // Juegos cuyo título contiene "filtro"; si se da "consola" o "carpeta", solo los de esa.
   std::vector<Juego> listar(const std::string& filtro, Orden orden,
-                            std::optional<Consola> consola = std::nullopt) const;
+                            std::optional<Consola> consola = std::nullopt,
+                            std::optional<std::string> carpeta = std::nullopt) const;
+  // Carpetas personalizadas para ordenar los juegos (cada juego en una o en ninguna).
+  ResultadoAgregar crearCarpeta(const std::string& nombre);
+  ResultadoAgregar renombrarCarpeta(const std::string& vieja, const std::string& nueva);
+  bool borrarCarpeta(const std::string& nombre);  // sus juegos quedan sin carpeta
+  bool moverACarpeta(const std::string& id, const std::string& carpeta);  // "" = sacar
+  const std::vector<std::string>& carpetas() const { return carpetas_; }
   const Juego* buscar(const std::string& id) const;
   std::filesystem::path rutaRom(const Juego&) const;
   std::filesystem::path rutaPartida(const Juego&) const;
@@ -46,5 +54,8 @@ class Biblioteca {
   void guardar() const;
   std::filesystem::path datos_;
   std::vector<Juego> juegos_;
+  std::vector<std::string> carpetas_;
+  // Revisa un nombre nuevo de carpeta; devuelve el nombre limpio o el error en "error".
+  std::string nombreValido(const std::string& nombre, const std::string& ignorar, std::string& error) const;
   std::map<std::string, std::filesystem::path> portadas_;  // id -> archivo
 };

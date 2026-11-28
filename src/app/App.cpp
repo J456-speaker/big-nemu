@@ -843,6 +843,27 @@ void App::dibujar() {
         tema_.sonar("elegir");
       } else if (a.tipo == AccionBiblioteca::PonerPortada) {
         abrirDialogoPortada(a.id);
+      } else if (a.tipo == AccionBiblioteca::CrearCarpeta || a.tipo == AccionBiblioteca::RenombrarCarpeta) {
+        auto r = a.tipo == AccionBiblioteca::CrearCarpeta ? bib_->crearCarpeta(a.texto)
+                                                          : bib_->renombrarCarpeta(a.id, a.texto);
+        if (!r.ok) {  // vuelve a pedir el nombre con el error a la vista
+          vistaBib_.errorCarpeta = r.mensaje;
+          vistaBib_.pedirNombreCarpeta = true;
+          vistaBib_.renombrando = a.tipo == AccionBiblioteca::RenombrarCarpeta ? a.id : "";
+          tema_.sonar("error");
+        } else {
+          if (a.tipo == AccionBiblioteca::CrearCarpeta && !a.id.empty()) bib_->moverACarpeta(a.id, r.mensaje);
+          if (a.tipo == AccionBiblioteca::RenombrarCarpeta && vistaBib_.carpeta == a.id) vistaBib_.carpeta = r.mensaje;
+          if (a.tipo == AccionBiblioteca::CrearCarpeta && a.id.empty()) vistaBib_.carpeta = r.mensaje;
+          vistaBib_.moverAlCrear.clear();
+          tema_.sonar("agregado");
+        }
+      } else if (a.tipo == AccionBiblioteca::BorrarCarpeta) {
+        bib_->borrarCarpeta(a.id);
+        vistaBib_.avisar(Tm("Se borró la carpeta " + a.id), ImGui::GetTime());
+      } else if (a.tipo == AccionBiblioteca::MoverACarpeta) {
+        bib_->moverACarpeta(a.id, a.texto);
+        tema_.sonar("agregado");
       } else if (a.tipo == AccionBiblioteca::QuitarPortada) {
         if (const Juego* j = bib_->buscar(a.id)) tema_.olvidarPortada(bib_->rutaPortada(*j));
         bib_->quitarPortada(a.id);

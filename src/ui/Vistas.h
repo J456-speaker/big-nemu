@@ -14,15 +14,24 @@
 struct AccionBiblioteca {
   enum Tipo {
     Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo, AgregarFondo, QuitarFondo, MovimientoFondo,
-    JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen
+    JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen,
+    CrearCarpeta, RenombrarCarpeta, BorrarCarpeta, MoverACarpeta
   } tipo = Nada;
   std::string id;
+  std::string texto;  // carpetas: nombre nuevo o carpeta de destino
 };
 
 struct EstadoVistaBiblioteca {
   char filtro[128] = "";
   Orden orden = Orden::Recientes;
   int consola = 0;  // filtro: 0 = todas, 1 GB, 2 GBC, 3 GBA, 4 NES, 5 SNES
+  std::string carpeta;            // carpeta que se está viendo ("" = todos los juegos)
+  // Ventana para escribir el nombre de una carpeta: nueva (renombrando vacío) o para renombrar
+  bool pedirNombreCarpeta = false;
+  std::string renombrando;
+  std::string moverAlCrear;       // juego que irá a la carpeta nueva al crearla
+  char nombreCarpeta[64] = "";
+  std::string errorCarpeta;
   std::string mensaje;
   double mensajeHasta = 0;
   std::string confirmarEliminar;  // id del juego a confirmar

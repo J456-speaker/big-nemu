@@ -57,6 +57,7 @@ Biblioteca::Biblioteca(fs::path datos) : datos_(std::move(datos)) {
 
 void Biblioteca::cargar() {
   juegos_.clear();
+  carpetas_.clear();
   fs::path archivo = datos_ / "biblioteca.json";
   if (!fs::exists(archivo)) return;
   try {
@@ -70,10 +71,14 @@ void Biblioteca::cargar() {
       g.archivo = e.at("archivo").get<std::string>();
       g.agregado = e.value("agregado", (int64_t)0);
       g.ultimaVez = e.value("ultimaVez", (int64_t)0);
+      g.carpeta = e.value("carpeta", std::string());
       juegos_.push_back(std::move(g));
     }
+    if (j.contains("carpetas"))
+      for (const auto& c : j.at("carpetas")) carpetas_.push_back(c.get<std::string>());
   } catch (...) {
     juegos_.clear();
+    carpetas_.clear();
     std::error_code ec;
     fs::rename(archivo, datos_ / fs::u8path(u8"biblioteca.json.dañado"), ec);
   }
@@ -84,13 +89,12 @@ void Biblioteca::guardar() const {
   j["version"] = 1;
   j["juegos"] = json::array();
   for (const auto& g : juegos_) {
-    j["juegos"].push_back({{"id", g.id},
-                           {"titulo", g.titulo},
-                           {"consola", claveConsola(g.consola)},
-                           {"archivo", g.archivo},
-                           {"agregado", g.agregado},
-                           {"ultimaVez", g.ultimaVez}});
+    json e = {{"id", g.id},          {"titulo", g.titulo},         {"consola", claveConsola(g.consola)},
+              {"archivo", g.archivo}, {"agregado", g.agregado}, {"ultimaVez", g.ultimaVez}};
+    if (!g.carpeta.empty()) e["carpeta"] = g.carpeta;
+    j["juegos"].push_back(e);
   }
+  j["carpetas"] = carpetas_;
   fs::path tmp = datos_ / "biblioteca.json.tmp";
   {
     std::ofstream f(tmp, std::ios::trunc);
@@ -149,11 +153,13 @@ void Biblioteca::marcarJugado(const std::string& id) {
   }
 }
 
-std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden, std::optional<Consola> consola) const {
+std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden, std::optional<Consola> consola,
+                                      std::optional<std::string> carpeta) const {
   std::string f = normalizarTexto(filtro);
   std::vector<Juego> out;
   for (const auto& g : juegos_) {
     if (consola && g.consola != *consola) continue;
+    if (carpeta && g.carpeta != *carpeta) continue;
     if (f.empty() || normalizarTexto(g.titulo).find(f) != std::string::npos) out.push_back(g);
   }
   if (orden == Orden::Recientes) {
@@ -234,4 +240,64 @@ void Biblioteca::quitarPortada(const std::string& id) {
 fs::path Biblioteca::rutaPortada(const Juego& g) const {
   auto it = portadas_.find(g.id);
   return it == portadas_.end() ? fs::path() : it->second;
+}
+
+std::string Biblioteca::nombreValido(const std::string& nombre, const std::string& ignorar, std::string& error) const {
+  size_t a = nombre.find_first_not_of(" \t"), b = nombre.find_last_not_of(" \t");
+  std::string limpio = a == std::string::npos ? "" : nombre.substr(a, b - a + 1);
+  if (limpio.empty()) {
+    error = "Escribe un nombre para la carpeta.";
+    return "";
+  }
+  for (const auto& c : carpetas_) {
+    if (c != ignorar && normalizarTexto(c) == normalizarTexto(limpio)) {
+      error = "Ya tienes una carpeta con ese nombre.";
+      return "";
+    }
+  }
+  return limpio;
+}
+
+Biblioteca::ResultadoAgregar Biblioteca::crearCarpeta(const std::string& nombre) {
+  std::string error;
+  std::string limpio = nombreValido(nombre, "", error);
+  if (limpio.empty()) return {false, error};
+  carpetas_.push_back(limpio);
+  guardar();
+  return {true, limpio};
+}
+
+Biblioteca::ResultadoAgregar Biblioteca::renombrarCarpeta(const std::string& vieja, const std::string& nueva) {
+  auto it = std::find(carpetas_.begin(), carpetas_.end(), vieja);
+  if (it == carpetas_.end()) return {false, "Esa carpeta ya no existe."};
+  std::string error;
+  std::string limpio = nombreValido(nueva, vieja, error);
+  if (limpio.empty()) return {false, error};
+  *it = limpio;
+  for (auto& g : juegos_)
+    if (g.carpeta == vieja) g.carpeta = limpio;
+  guardar();
+  return {true, limpio};
+}
+
+bool Biblioteca::borrarCarpeta(const std::string& nombre) {
+  auto it = std::find(carpetas_.begin(), carpetas_.end(), nombre);
+  if (it == carpetas_.end()) return false;
+  carpetas_.erase(it);
+  for (auto& g : juegos_)
+    if (g.carpeta == nombre) g.carpeta.clear();
+  guardar();
+  return true;
+}
+
+bool Biblioteca::moverACarpeta(const std::string& id, const std::string& carpeta) {
+  if (!carpeta.empty() && std::find(carpetas_.begin(), carpetas_.end(), carpeta) == carpetas_.end()) return false;
+  for (auto& g : juegos_) {
+    if (g.id == id) {
+      g.carpeta = carpeta;
+      guardar();
+      return true;
+    }
+  }
+  return false;
 }
