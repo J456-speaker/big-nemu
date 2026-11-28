@@ -11,4 +11,5 @@ if [ ! -f build-deps/sdl-win-static/inst/lib/libSDL3.a ]; then
 fi
 cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/mingw.cmake -DMGBA_BUILD=$PWD/build-deps/mgba-win -DCMAKE_PREFIX_PATH=$PWD/build-deps/sdl-win-static/inst -DPRUEBAS=OFF > build-windows.log 2>&1 || { tail -30 build-windows.log; exit 1; }
 ninja -C build-windows >> build-windows.log 2>&1 || { grep -E "error|Error" -A3 build-windows.log | head -60; exit 1; }
+bash scripts/nucleos.sh windows build-windows/Nucleos > /dev/null
 echo "windows ok"

@@ -54,7 +54,9 @@ if(APPLE)
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/dist/Tema
             "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Tema"
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/dist/Incluidos
-            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Incluidos")
+            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Incluidos"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_BINARY_DIR}/Nucleos
+            "$<TARGET_BUNDLE_CONTENT_DIR:Emulador>/Resources/Nucleos")
 endif()
 if(WIN32)
   set_target_properties(Emulador PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME "BigNemu")
@@ -65,5 +67,5 @@ if(PRUEBAS)
   file(GLOB PRUEBAS_SRC CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(pruebas ${PRUEBAS_SRC} ${UI_PRUEBAS})
   target_link_libraries(pruebas PRIVATE emucore)
-  target_compile_definitions(pruebas PRIVATE PRUEBAS_ROMS="${TP}/roms")
+  target_compile_definitions(pruebas PRIVATE PRUEBAS_ROMS="${TP}/roms" PRUEBAS_NUCLEOS="${CMAKE_BINARY_DIR}/Nucleos")
 endif()

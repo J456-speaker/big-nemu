@@ -10,4 +10,5 @@ if [ ! -f build-deps/sdl-linux/inst/lib/libSDL3.so ] && [ ! -f build-deps/sdl-li
 fi
 cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMGBA_BUILD=$PWD/build-deps/mgba-linux -DCMAKE_PREFIX_PATH=$PWD/build-deps/sdl-linux/inst > build-linux.log 2>&1 || { tail -30 build-linux.log; exit 1; }
 ninja -C build-linux >> build-linux.log 2>&1 || { grep -E "error|Error" -A3 build-linux.log | head -60; exit 1; }
+bash scripts/nucleos.sh linux build-linux/Nucleos > /dev/null
 echo "linux ok"

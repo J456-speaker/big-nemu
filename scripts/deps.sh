@@ -13,6 +13,21 @@ if [ ! -d miniz ]; then curl -sSLf -o /tmp/miniz.zip https://github.com/richgel9
 [ -f doctest.h ] || curl -sSLf -o doctest.h https://github.com/doctest/doctest/releases/download/v2.4.11/doctest.h
 if [ ! -d SDL3-src ]; then curl -sSLf https://github.com/libsdl-org/SDL/releases/download/release-$SDLV/SDL3-$SDLV.tar.gz | tar xz && mv SDL3-$SDLV SDL3-src; fi
 if [ ! -d SDL3-mingw ]; then curl -sSLf https://github.com/libsdl-org/SDL/releases/download/release-$SDLV/SDL3-devel-$SDLV-mingw.tar.gz | tar xz && mv SDL3-$SDLV/x86_64-w64-mingw32 SDL3-mingw && rm -rf SDL3-$SDLV; fi
+# Núcleos libretro (NES, SNES) y la cabecera libretro.h
+[ -d libretro-fceumm ] || git clone -q --depth 1 https://github.com/libretro/libretro-fceumm
+[ -d snes9x ] || git clone -q --depth 1 https://github.com/libretro/snes9x
+[ -d libretro-common ] || git clone -q --depth 1 https://github.com/libretro/libretro-common
+cp -f libretro-common/include/libretro.h libretro.h
+if [ ! -f roms/nestest.nes ] || [ ! -f roms/HelloWorld.sfc ]; then
+  mkdir -p roms
+  TMPR="$(mktemp -d)"
+  git clone -q --depth 1 --filter=blob:none --sparse https://github.com/christopherpow/nes-test-roms "$TMPR/nes"
+  git -C "$TMPR/nes" sparse-checkout set other
+  git clone -q --depth 1 --filter=blob:none --sparse https://github.com/PeterLemon/SNES "$TMPR/snes"
+  git -C "$TMPR/snes" sparse-checkout set HelloWorld
+  cp "$TMPR/nes/other/nestest.nes" "$TMPR/snes/HelloWorld/HelloWorld.sfc" roms/
+  rm -rf "$TMPR"
+fi
 if [ ! -f roms/cpu_instrs.gb ] || [ ! -f roms/hello.gba ] || [ ! -f roms/sram.gba ]; then
   mkdir -p roms
   TMPROMS="$(mktemp -d)"  # carpeta temporal nueva cada vez
