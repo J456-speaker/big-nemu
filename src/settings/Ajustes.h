@@ -20,9 +20,23 @@ struct Ajustes {
   int musicaIncluida = 0;  // versión de la música incluida que ya se agregó (2 = Big Nemu - Plaza)
   std::string idioma = "es";       // "es" o "en"
   bool fondoEnMovimiento = true;   // acercamiento lento y partículas sobre el fondo  // ya se agregaron el juego y la canción de fábrica           // nombre del fondo elegido (sin extensión)
-  std::map<std::string, int> teclas;          // botón -> SDL_Scancode
-  std::map<std::string, int> botonesControl;  // botón -> SDL_GamepadButton
+  std::map<std::string, int> teclas;          // Game Boy: botón -> SDL_Scancode
+  std::map<std::string, int> botonesControl;  // Game Boy: botón -> SDL_GamepadButton
+  // Las demás consolas ("nes", "snes"): grupo -> botón -> tecla / botón del control
+  std::map<std::string, std::map<std::string, int>> teclasGrupos;
+  std::map<std::string, std::map<std::string, int>> controlGrupos;
 };
+
+// Grupos de controles: "gameboy" (GB, GBC y GBA), "nes" y "snes".
+extern const std::vector<std::string> kGruposControles;
+// Botones de un grupo, en el orden en que se muestran.
+const std::vector<std::string>& botonesDeGrupo(const std::string& grupo);
+std::map<std::string, int>& teclasDe(Ajustes& a, const std::string& grupo);
+std::map<std::string, int>& controlDe(Ajustes& a, const std::string& grupo);
+const std::map<std::string, int>& teclasDe(const Ajustes& a, const std::string& grupo);
+const std::map<std::string, int>& controlDe(const Ajustes& a, const std::string& grupo);
+// Vuelve a los valores de fábrica solo los controles de un grupo.
+void restaurarControles(Ajustes& a, const std::string& grupo);
 
 Ajustes ajustesPredeterminados();
 Ajustes cargarAjustes(const std::filesystem::path& datos);

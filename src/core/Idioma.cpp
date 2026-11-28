@@ -115,6 +115,8 @@ const std::unordered_map<std::string, const char*>& tabla() {
       {"Versión", "Version"},
       {"Núcleo GB / GBC / GBA", "GB / GBC / GBA core"},
       {"Núcleo NES", "NES core"},
+      {"Game Boy, GBC y GBA", "Game Boy, GBC and GBA"},
+      {"Consola", "Console"},
       {"Traer juegos de una versión anterior...", "Bring games from an earlier version..."},
       {"Elige la carpeta de GBUA Emulator (o su carpeta Datos) y se copian tus juegos, "
        "partidas, portadas y canciones. No se borra ni se reemplaza nada.",

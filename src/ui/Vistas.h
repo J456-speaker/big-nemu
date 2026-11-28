@@ -52,12 +52,14 @@ AccionPausa dibujarPausa(const std::string& titulo, int& espacio, const std::arr
 struct EstadoVistaAjustes {
   std::string esperandoTecla;    // botón que espera una tecla nueva
   std::string esperandoControl;  // botón que espera un botón del control nuevo
+  int grupoControles = 0;        // índice en kGruposControles que se está editando
   int teclaCapturada = -1;       // lo llena la app con la siguiente tecla
   int botonCapturado = -1;       // lo llena la app con el siguiente botón del control
   std::string carpetaDatos;      // para la pestaña "Acerca de"
   bool pedirImportar = false;
   std::vector<std::pair<Consola, InfoNucleo>> nucleos;  // núcleos encontrados, para "Acerca de"
-  bool abrirAcercaDe = false;    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
+  bool abrirAcercaDe = false;
+  bool abrirControles = false;   // para las capturas de prueba    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
 };
 // Devuelve true cuando la persona cierra la ventana de ajustes.
 bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema);

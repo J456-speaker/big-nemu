@@ -34,11 +34,11 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
 
   // Aplicar captura pendiente
   if (!e.esperandoTecla.empty() && e.teclaCapturada >= 0) {
-    a.teclas[e.esperandoTecla] = e.teclaCapturada;
+    teclasDe(a, kGruposControles[e.grupoControles])[e.esperandoTecla] = e.teclaCapturada;
     e.esperandoTecla.clear();
   }
   if (!e.esperandoControl.empty() && e.botonCapturado >= 0) {
-    a.botonesControl[e.esperandoControl] = e.botonCapturado;
+    controlDe(a, kGruposControles[e.grupoControles])[e.esperandoControl] = e.botonCapturado;
     e.esperandoControl.clear();
   }
   e.teclaCapturada = -1;
@@ -89,28 +89,42 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::PopStyleColor();
       ImGui::EndTabItem();
     }
-    if (ImGui::BeginTabItem(T("Controles"))) {
+    if (ImGui::BeginTabItem(T("Controles"), nullptr, std::exchange(e.abrirControles, false) ? ImGuiTabItemFlags_SetSelected : 0)) {
       ImGui::Spacing();
-      if (ImGui::BeginTable("##teclas", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp,
+      // Cada consola tiene sus propios controles
+      const char* grupos[] = {T("Game Boy, GBC y GBA"), "NES", "Super Nintendo"};
+      ImGui::AlignTextToFramePadding();
+      ImGui::TextUnformatted(T("Consola"));
+      ImGui::SameLine();
+      ImGui::SetNextItemWidth(-1);
+      if (ImGui::Combo("##grupo", &e.grupoControles, grupos, 3)) {
+        e.esperandoTecla.clear();
+        e.esperandoControl.clear();
+      }
+      const std::string grupo = kGruposControles[e.grupoControles];
+      auto& teclas = teclasDe(a, grupo);
+      auto& control = controlDe(a, grupo);
+      if (ImGui::BeginTable("##teclas", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
                             ImVec2(0, -ImGui::GetFrameHeightWithSpacing() * 2.2f))) {
         ImGui::TableSetupColumn(T("Botón"), ImGuiTableColumnFlags_WidthStretch, 0.8f);
         ImGui::TableSetupColumn(T("Teclado"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
         ImGui::TableSetupColumn(T("Control"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
-        for (const auto& n : kNombresBotones) {
+        for (const auto& n : botonesDeGrupo(grupo)) {
           ImGui::PushID(n.c_str());
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
           ImGui::AlignTextToFramePadding();
           ImGui::TextUnformatted(T(n.c_str()));
           ImGui::TableNextColumn();
-          std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : nombreTecla(a.teclas[n]);
+          std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : nombreTecla(teclas[n]);
           if (BotonAnimado((t + "##k").c_str(), ImVec2(-1, 0))) {
             e.esperandoTecla = n;
             e.esperandoControl.clear();
           }
           ImGui::TableNextColumn();
-          std::string g = e.esperandoControl == n ? T("Presiona un botón...") : nombreBotonControl(a.botonesControl[n]);
+          std::string g = e.esperandoControl == n ? T("Presiona un botón...") : nombreBotonControl(control[n]);
           if (BotonAnimado((g + "##g").c_str(), ImVec2(-1, 0))) {
             e.esperandoControl = n;
             e.esperandoTecla.clear();
@@ -119,11 +133,7 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
         }
         ImGui::EndTable();
       }
-      if (BotonAnimado(T("Restaurar predeterminados"))) {
-        Ajustes d = ajustesPredeterminados();
-        a.teclas = d.teclas;
-        a.botonesControl = d.botonesControl;
-      }
+      if (BotonAnimado(T("Restaurar predeterminados"))) restaurarControles(a, grupo);
       ImGui::EndTabItem();
     }
     if (ImGui::BeginTabItem(T("Acerca de"), nullptr, std::exchange(e.abrirAcercaDe, false) ? ImGuiTabItemFlags_SetSelected : 0)) {

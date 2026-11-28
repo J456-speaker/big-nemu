@@ -13,6 +13,71 @@ using json = nlohmann::json;
 const std::vector<std::string> kNombresBotones = {"Arriba", "Abajo", "Izquierda", "Derecha", "A",
                                                   "B",      "L",     "R",         "Start",   "Select"};
 
+const std::vector<std::string> kGruposControles = {"gameboy", "nes", "snes"};
+
+const std::vector<std::string>& botonesDeGrupo(const std::string& grupo) {
+  static const std::vector<std::string> nes = {"Arriba", "Abajo", "Izquierda", "Derecha",
+                                               "A",      "B",     "Start",     "Select"};
+  static const std::vector<std::string> snes = {"Arriba", "Abajo", "Izquierda", "Derecha", "A",     "B",
+                                                "X",      "Y",     "L",         "R",       "Start", "Select"};
+  if (grupo == "nes") return nes;
+  if (grupo == "snes") return snes;
+  return kNombresBotones;
+}
+
+namespace {
+void predeterminadosGrupo(Ajustes& a, const std::string& grupo) {
+  if (grupo == "gameboy") {
+    Ajustes d = ajustesPredeterminados();
+    a.teclas = d.teclas;
+    a.botonesControl = d.botonesControl;
+    return;
+  }
+  std::map<std::string, int> t = {{"Select", SDL_SCANCODE_BACKSPACE}, {"Start", SDL_SCANCODE_RETURN},
+                                  {"Arriba", SDL_SCANCODE_UP},        {"Abajo", SDL_SCANCODE_DOWN},
+                                  {"Izquierda", SDL_SCANCODE_LEFT},   {"Derecha", SDL_SCANCODE_RIGHT},
+                                  {"A", SDL_SCANCODE_X},              {"B", SDL_SCANCODE_Z}};
+  std::map<std::string, int> c = {{"Select", SDL_GAMEPAD_BUTTON_BACK},          {"Start", SDL_GAMEPAD_BUTTON_START},
+                                  {"Arriba", SDL_GAMEPAD_BUTTON_DPAD_UP},       {"Abajo", SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+                                  {"Izquierda", SDL_GAMEPAD_BUTTON_DPAD_LEFT}, {"Derecha", SDL_GAMEPAD_BUTTON_DPAD_RIGHT}};
+  if (grupo == "snes") {
+    // En el control, cada botón va en la misma posición que en el control de Super Nintendo.
+    t.insert({{"Y", SDL_SCANCODE_A}, {"X", SDL_SCANCODE_S}, {"L", SDL_SCANCODE_Q}, {"R", SDL_SCANCODE_W}});
+    c.insert({{"B", SDL_GAMEPAD_BUTTON_SOUTH},
+              {"A", SDL_GAMEPAD_BUTTON_EAST},
+              {"Y", SDL_GAMEPAD_BUTTON_WEST},
+              {"X", SDL_GAMEPAD_BUTTON_NORTH},
+              {"L", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
+              {"R", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}});
+  } else {  // NES: como el Game Boy de siempre
+    c.insert({{"A", SDL_GAMEPAD_BUTTON_SOUTH}, {"B", SDL_GAMEPAD_BUTTON_EAST}});
+  }
+  a.teclasGrupos[grupo] = t;
+  a.controlGrupos[grupo] = c;
+}
+}  // namespace
+
+void restaurarControles(Ajustes& a, const std::string& grupo) { predeterminadosGrupo(a, grupo); }
+
+std::map<std::string, int>& teclasDe(Ajustes& a, const std::string& grupo) {
+  return grupo == "gameboy" ? a.teclas : a.teclasGrupos[grupo];
+}
+std::map<std::string, int>& controlDe(Ajustes& a, const std::string& grupo) {
+  return grupo == "gameboy" ? a.botonesControl : a.controlGrupos[grupo];
+}
+const std::map<std::string, int>& teclasDe(const Ajustes& a, const std::string& grupo) {
+  static const std::map<std::string, int> vacio;
+  if (grupo == "gameboy") return a.teclas;
+  auto it = a.teclasGrupos.find(grupo);
+  return it == a.teclasGrupos.end() ? vacio : it->second;
+}
+const std::map<std::string, int>& controlDe(const Ajustes& a, const std::string& grupo) {
+  static const std::map<std::string, int> vacio;
+  if (grupo == "gameboy") return a.botonesControl;
+  auto it = a.controlGrupos.find(grupo);
+  return it == a.controlGrupos.end() ? vacio : it->second;
+}
+
 Ajustes ajustesPredeterminados() {
   Ajustes a;
   a.teclas = {{"A", SDL_SCANCODE_X},           {"B", SDL_SCANCODE_Z},
@@ -30,6 +95,8 @@ Ajustes ajustesPredeterminados() {
                       {"Derecha", SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
                       {"L", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
                       {"R", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}};
+  predeterminadosGrupo(a, "nes");
+  predeterminadosGrupo(a, "snes");
   return a;
 }
 
@@ -57,6 +124,15 @@ Ajustes cargarAjustes(const fs::path& datos) {
       if (j.contains("control") && j["control"].contains(n))
         a.botonesControl[n] = j["control"][n].get<int>();
     }
+    for (const auto& g : kGruposControles) {
+      if (g == "gameboy") continue;
+      for (const auto& n : botonesDeGrupo(g)) {
+        if (j.contains("teclasGrupos") && j["teclasGrupos"].contains(g) && j["teclasGrupos"][g].contains(n))
+          a.teclasGrupos[g][n] = j["teclasGrupos"][g][n].get<int>();
+        if (j.contains("controlGrupos") && j["controlGrupos"].contains(g) && j["controlGrupos"][g].contains(n))
+          a.controlGrupos[g][n] = j["controlGrupos"][g][n].get<int>();
+      }
+    }
   } catch (...) {
     return ajustesPredeterminados();
   }
@@ -79,6 +155,8 @@ void guardarAjustes(const fs::path& datos, const Ajustes& a) {
   j["fondoEnMovimiento"] = a.fondoEnMovimiento;
   j["teclas"] = a.teclas;
   j["control"] = a.botonesControl;
+  j["teclasGrupos"] = a.teclasGrupos;
+  j["controlGrupos"] = a.controlGrupos;
   std::error_code ec;
   fs::create_directories(datos, ec);
   fs::path tmp = datos / "ajustes.json.tmp";

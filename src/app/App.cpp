@@ -293,6 +293,11 @@ bool App::iniciar() {
   }
   if (op_.captura == "pausa" && emu_) modo_ = Modo::Pausa;
   if (op_.captura == "ajustes") modo_ = Modo::Ajustes;
+  if (op_.captura == "controles") {
+    modo_ = Modo::Ajustes;
+    vistaAjustes_.abrirControles = true;
+    vistaAjustes_.grupoControles = 2;
+  }
   if (op_.captura == "acerca") {
     modo_ = Modo::Ajustes;
     vistaAjustes_.abrirAcercaDe = true;
@@ -687,7 +692,7 @@ void App::procesarEventos() {
 void App::avanzarJuego(double dt) {
   if (modo_ != Modo::Jugando || !emu_) return;
   const bool* teclado = SDL_GetKeyboardState(nullptr);
-  uint32_t botones = botonesDesde(ajustes_, teclado, controles_);
+  uint32_t botones = botonesDesde(ajustes_, juego_.consola, teclado, controles_);
   bool rapido = teclado[SDL_SCANCODE_SPACE];
 
   auto ejecutar = [&](bool conAudio) {

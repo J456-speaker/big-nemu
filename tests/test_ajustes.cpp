@@ -42,7 +42,7 @@ TEST_CASE("controles: teclado falso") {
   bool teclado[SDL_SCANCODE_COUNT] = {};
   teclado[SDL_SCANCODE_X] = true;
   teclado[SDL_SCANCODE_RIGHT] = true;
-  CHECK(botonesDesde(a, teclado, {}) == (Boton::A | Boton::Derecha));
+  CHECK(botonesDesde(a, Consola::GBA, teclado, {}) == (Boton::A | Boton::Derecha));
 }
 
 TEST_CASE("controles: nombre de tecla") {
