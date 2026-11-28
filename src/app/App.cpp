@@ -272,7 +272,7 @@ bool App::iniciar() {
     // juego y canción de fábrica (la canción también llega a quien actualiza)
     int antes = ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0);
     agregarIncluidos(base_ / "Incluidos", *bib_, *musica_, ajustes_);
-    for (Consola c : {Consola::GBA, Consola::NES, Consola::SNES})
+    for (Consola c : {Consola::GBA, Consola::NES, Consola::SNES, Consola::N64})
       if (auto i = leerInfoNucleo(rutaNucleo(base_ / "Nucleos", c))) nucleos_.push_back({c, *i});
     vistaAjustes_.nucleos = nucleos_;
     if (antes != ajustes_.musicaIncluida + (ajustes_.incluidosAgregados ? 100 : 0)) guardarAjustes(datos_, ajustes_);
@@ -296,7 +296,7 @@ bool App::iniciar() {
   if (op_.captura == "controles") {
     modo_ = Modo::Ajustes;
     vistaAjustes_.abrirControles = true;
-    vistaAjustes_.grupoControles = 2;
+    vistaAjustes_.grupoControles = 3;
   }
   if (op_.captura == "acerca") {
     modo_ = Modo::Ajustes;
@@ -333,7 +333,7 @@ void App::abrirDialogoAgregar() {
   dialogoAbierto_ = true;
   // SDL usa los filtros hasta que se cierra el diálogo: deben vivir más allá de esta función
   static SDL_DialogFileFilter filtros[1];
-  filtros[0] = {T("Juegos de GBA, GB, GBC, NES y SNES"), "gba;gb;gbc;nes;sfc;smc;zip"};
+  filtros[0] = {T("Juegos de GBA, GB, GBC, NES, SNES y N64"), "gba;gb;gbc;nes;sfc;smc;z64;v64;n64;zip"};
   SDL_ShowOpenFileDialog(
       [](void* yo, const char* const* lista, int) {
         auto* app = static_cast<App*>(yo);
@@ -586,6 +586,12 @@ void App::procesarEventos() {
           }
         }
         break;
+      case SDL_EVENT_GAMEPAD_AXIS_MOTION:  // los gatillos son ejes: se capturan al apretarlos a fondo
+        if (capturando && !vistaAjustes_.esperandoControl.empty() && ev.gaxis.value > 24000) {
+          if (ev.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) vistaAjustes_.botonCapturado = kGatilloIzquierdo;
+          if (ev.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) vistaAjustes_.botonCapturado = kGatilloDerecho;
+        }
+        break;
       case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         if (capturando && !vistaAjustes_.esperandoControl.empty()) {
           vistaAjustes_.botonCapturado = ev.gbutton.button;
@@ -693,6 +699,10 @@ void App::avanzarJuego(double dt) {
   if (modo_ != Modo::Jugando || !emu_) return;
   const bool* teclado = SDL_GetKeyboardState(nullptr);
   uint32_t botones = botonesDesde(ajustes_, juego_.consola, teclado, controles_);
+  if (juego_.consola == Consola::N64) {
+    auto ej = ejesDesde(ajustes_, juego_.consola, teclado, controles_);
+    emu_->fijarEjes(ej[0], ej[1], ej[2], ej[3]);
+  }
   bool rapido = teclado[SDL_SCANCODE_SPACE];
 
   auto ejecutar = [&](bool conAudio) {

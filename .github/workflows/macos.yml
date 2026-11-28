@@ -28,6 +28,6 @@ jobs:
         with:
           name: BigNemu-Mac
           path: |
-            dist/BigNemu-Mac-v2.9.zip
+            dist/BigNemu-Mac-v3.0.zip
             captura.bmp
             juego.bmp

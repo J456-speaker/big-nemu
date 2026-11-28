@@ -13,15 +13,20 @@ using json = nlohmann::json;
 const std::vector<std::string> kNombresBotones = {"Arriba", "Abajo", "Izquierda", "Derecha", "A",
                                                   "B",      "L",     "R",         "Start",   "Select"};
 
-const std::vector<std::string> kGruposControles = {"gameboy", "nes", "snes"};
+const std::vector<std::string> kGruposControles = {"gameboy", "nes", "snes", "n64"};
 
 const std::vector<std::string>& botonesDeGrupo(const std::string& grupo) {
   static const std::vector<std::string> nes = {"Arriba", "Abajo", "Izquierda", "Derecha",
                                                "A",      "B",     "Start",     "Select"};
   static const std::vector<std::string> snes = {"Arriba", "Abajo", "Izquierda", "Derecha", "A",     "B",
                                                 "X",      "Y",     "L",         "R",       "Start", "Select"};
+  static const std::vector<std::string> n64 = {
+      "Stick Arriba", "Stick Abajo", "Stick Izquierda", "Stick Derecha", "A",       "B",
+      "Z",            "L",           "R",               "Start",         "C Arriba", "C Abajo",
+      "C Izquierda",  "C Derecha",   "Arriba",          "Abajo",         "Izquierda", "Derecha"};
   if (grupo == "nes") return nes;
   if (grupo == "snes") return snes;
+  if (grupo == "n64") return n64;
   return kNombresBotones;
 }
 
@@ -40,6 +45,30 @@ void predeterminadosGrupo(Ajustes& a, const std::string& grupo) {
   std::map<std::string, int> c = {{"Select", SDL_GAMEPAD_BUTTON_BACK},          {"Start", SDL_GAMEPAD_BUTTON_START},
                                   {"Arriba", SDL_GAMEPAD_BUTTON_DPAD_UP},       {"Abajo", SDL_GAMEPAD_BUTTON_DPAD_DOWN},
                                   {"Izquierda", SDL_GAMEPAD_BUTTON_DPAD_LEFT}, {"Derecha", SDL_GAMEPAD_BUTTON_DPAD_RIGHT}};
+  if (grupo == "n64") {
+    // Teclado: flechas = stick; IJKL = botones C; TFGH = cruceta. En el control, el stick
+    // izquierdo y el derecho (botones C) funcionan solos; Z va en el gatillo izquierdo.
+    a.teclasGrupos[grupo] = {{"Stick Arriba", SDL_SCANCODE_UP},      {"Stick Abajo", SDL_SCANCODE_DOWN},
+                             {"Stick Izquierda", SDL_SCANCODE_LEFT}, {"Stick Derecha", SDL_SCANCODE_RIGHT},
+                             {"A", SDL_SCANCODE_X},                  {"B", SDL_SCANCODE_Z},
+                             {"Z", SDL_SCANCODE_A},                  {"L", SDL_SCANCODE_Q},
+                             {"R", SDL_SCANCODE_W},                  {"Start", SDL_SCANCODE_RETURN},
+                             {"C Arriba", SDL_SCANCODE_I},           {"C Abajo", SDL_SCANCODE_K},
+                             {"C Izquierda", SDL_SCANCODE_J},        {"C Derecha", SDL_SCANCODE_L},
+                             {"Arriba", SDL_SCANCODE_T},             {"Abajo", SDL_SCANCODE_G},
+                             {"Izquierda", SDL_SCANCODE_F},          {"Derecha", SDL_SCANCODE_H}};
+    a.controlGrupos[grupo] = {{"A", SDL_GAMEPAD_BUTTON_SOUTH},
+                              {"B", SDL_GAMEPAD_BUTTON_WEST},
+                              {"Z", kGatilloIzquierdo},
+                              {"L", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
+                              {"R", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
+                              {"Start", SDL_GAMEPAD_BUTTON_START},
+                              {"Arriba", SDL_GAMEPAD_BUTTON_DPAD_UP},
+                              {"Abajo", SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+                              {"Izquierda", SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+                              {"Derecha", SDL_GAMEPAD_BUTTON_DPAD_RIGHT}};
+    return;
+  }
   if (grupo == "snes") {
     // En el control, cada botón va en la misma posición que en el control de Super Nintendo.
     t.insert({{"Y", SDL_SCANCODE_A}, {"X", SDL_SCANCODE_S}, {"L", SDL_SCANCODE_Q}, {"R", SDL_SCANCODE_W}});
@@ -56,6 +85,12 @@ void predeterminadosGrupo(Ajustes& a, const std::string& grupo) {
   a.controlGrupos[grupo] = c;
 }
 }  // namespace
+
+const char* nombreGatillo(int codigo) {
+  if (codigo == kGatilloIzquierdo) return "LT";
+  if (codigo == kGatilloDerecho) return "RT";
+  return nullptr;
+}
 
 void restaurarControles(Ajustes& a, const std::string& grupo) { predeterminadosGrupo(a, grupo); }
 
@@ -97,6 +132,7 @@ Ajustes ajustesPredeterminados() {
                       {"R", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER}};
   predeterminadosGrupo(a, "nes");
   predeterminadosGrupo(a, "snes");
+  predeterminadosGrupo(a, "n64");
   return a;
 }
 

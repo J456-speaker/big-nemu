@@ -37,6 +37,9 @@ class Nucleo {
   Nucleo& operator=(const Nucleo&) = delete;
 
   void ejecutarCuadro(uint32_t botones);
+  // Sticks analógicos (N64): izquierdo y derecho, de -32767 a 32767 (Y positivo = abajo).
+  void fijarEjes(int16_t izqX, int16_t izqY, int16_t derX, int16_t derY);
+  int16_t eje(int stick, int eje) const;  // stick 0 = izquierdo, 1 = derecho; eje 0 = X, 1 = Y
   const uint32_t* imagen() const;
   int ancho() const;
   int alto() const;

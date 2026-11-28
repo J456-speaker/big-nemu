@@ -55,3 +55,35 @@ TEST_CASE("ajustes: los controles de la v2.8 quedan como los de Game Boy y los d
   CHECK(controlDe(b, "nes")["Start"] == SDL_GAMEPAD_BUTTON_GUIDE);
   CHECK(teclasDe(b, "gameboy")["A"] == 14);
 }
+
+TEST_CASE("controles: N64 tiene su grupo, con stick y botones C") {
+  CHECK(std::string(grupoControles(Consola::N64)) == "n64");
+  CHECK(botonesDeGrupo("n64").size() == 18);
+  auto a = ajustesPredeterminados();
+  bool teclado[SDL_SCANCODE_COUNT] = {};
+  teclado[SDL_SCANCODE_X] = true;  // A del N64 = B del RetroPad (así lo espera el núcleo)
+  teclado[SDL_SCANCODE_A] = true;  // Z = L2
+  CHECK(botonesDesde(a, Consola::N64, teclado, {}) == (Boton::B | Boton::L2));
+}
+
+TEST_CASE("controles: en N64 las teclas mueven el stick y los botones C a fondo") {
+  auto a = ajustesPredeterminados();
+  bool teclado[SDL_SCANCODE_COUNT] = {};
+  teclado[SDL_SCANCODE_LEFT] = true;  // stick a la izquierda
+  teclado[SDL_SCANCODE_I] = true;     // C arriba
+  auto ej = ejesDesde(a, Consola::N64, teclado, {});
+  CHECK(ej[0] == -32767);
+  CHECK(ej[1] == 0);
+  CHECK(ej[2] == 0);
+  CHECK(ej[3] == -32767);
+  CHECK(botonesDesde(a, Consola::N64, teclado, {}) == 0);  // el stick no es la cruceta
+  auto nada = ejesDesde(a, Consola::GBA, teclado, {});
+  CHECK(nada[0] == 0);  // las demás consolas no usan sticks
+}
+
+TEST_CASE("controles: el gatillo izquierdo del control es Z en N64") {
+  auto a = ajustesPredeterminados();
+  CHECK(controlDe(a, "n64")["Z"] == kGatilloIzquierdo);
+  CHECK(std::string(nombreGatillo(kGatilloIzquierdo)) == "LT");
+  CHECK(std::string(nombreGatillo(kGatilloDerecho)) == "RT");
+}

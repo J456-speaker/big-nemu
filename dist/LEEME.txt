@@ -1,6 +1,6 @@
 BIG NEMU
 =============
-Versión 2.9 · Game Boy, Game Boy Color, Game Boy Advance, NES y Super Nintendo · Núcleos mGBA, FCEUmm y Snes9x
+Versión 3.0 · Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Big Nemu).
@@ -8,7 +8,7 @@ CÓMO EMPEZAR
 2. Abre BigNemu.exe.
    Si Windows muestra "Windows protegió su PC", toca "Más información" y luego
    "Ejecutar de todas formas". Pasa porque el programa no está firmado.
-3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc, .nes, .sfc, .smc (o .zip) a la ventana.
+3. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc, .nes, .sfc, .smc, .z64, .v64, .n64 (o .zip) a la ventana.
    ¿No tienes juegos? El botón "Juegos gratis" (abajo a la derecha) abre Homebrew Hub,
    con cientos de juegos gratuitos y legales hechos por fans.
 4. Doble clic en un juego para jugar.
@@ -62,6 +62,12 @@ PORTADAS
   ventana con el juego seleccionado, o usar clic derecho > Poner portada / Quitar portada.
   Con control: botón X sobre el juego. Las portadas se guardan en Datos\Portadas.
 
+NINTENDO 64
+  Necesita una tarjeta de video con OpenGL 3.3 (casi todas las de los últimos 10 años).
+  Teclado: flechas = stick, X = A, Z = B, A = Z, Q / W = L / R, I J K L = botones C,
+  T F G H = cruceta. Con control: stick izquierdo = stick, stick derecho = botones C,
+  gatillo izquierdo = Z. Se cambian en Ajustes > Controles > Nintendo 64.
+
 CARPETAS
   Funcionan como las de una PC: se ven en la biblioteca y se abren con un clic.
   Para crear una: el recuadro "Nueva carpeta" al final, o clic derecho en un espacio
@@ -71,7 +77,7 @@ CARPETAS
   carpeta para renombrarla o borrarla; al borrarla, sus juegos se quedan en la biblioteca.
 
 ACERCA DE
-  En Ajustes > Acerca de ves la versión, los núcleos (mGBA, FCEUmm y Snes9x), las consolas que
+  En Ajustes > Acerca de ves la versión, los núcleos (mGBA, FCEUmm, Snes9x y Mupen64Plus-Next), las consolas que
   emula, dónde se guardan tus datos (con un botón para abrir esa carpeta) y los créditos.
 
 ROM HACKS

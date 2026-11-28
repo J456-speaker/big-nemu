@@ -3,6 +3,7 @@
 #include "emu/Nucleo.h"
 #include "emu/Nucleos.h"
 #include <set>
+#include <SDL3/SDL.h>
 
 static std::unique_ptr<Nucleo> abrirPrueba(const char* rom, const fs::path& sav) {
   std::string err;
@@ -185,4 +186,34 @@ TEST_CASE("nucleo: SNES .smc con 512 bytes de copiadora arranca igual") {
   REQUIRE_MESSAGE(e, err);
   for (int i = 0; i < 120; ++i) e->ejecutarCuadro(0);
   CHECK(coloresDistintos(*e) > 1);
+}
+
+TEST_CASE("nucleo: N64 dibuja con OpenGL y la imagen llega a Big Nemu") {
+  if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+    MESSAGE("sin pantalla: se salta la prueba de N64");
+    return;
+  }
+  CarpetaTemporal t;
+  auto e = abrirPrueba("FillRectangle.z64", t.ruta / "n64.sav");
+  for (int i = 0; i < 180; ++i) e->ejecutarCuadro(0);
+  CHECK(e->ancho() >= 320);
+  CHECK(e->alto() >= 240);
+  CHECK(coloresDistintos(*e) > 1);
+  CHECK(e->cuadrosPorSegundo() == doctest::Approx(60).epsilon(0.02));
+  CHECK(e->info().nombre == "Mupen64Plus-Next");
+  CHECK(e->guardarEstado(t.ruta / "n64.ss1"));  // los estados también funcionan en N64
+  for (int i = 0; i < 30; ++i) e->ejecutarCuadro(0);
+  CHECK(e->cargarEstado(t.ruta / "n64.ss1"));
+  e->ejecutarCuadro(0);
+  e.reset();
+  SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
+TEST_CASE("nucleo: los ejes del stick llegan al núcleo") {
+  CarpetaTemporal t;
+  auto e = abrirPrueba("hello.gba", t.ruta / "h.sav");
+  e->fijarEjes(12000, -32767, 0, 5);
+  CHECK(e->eje(0, 0) == 12000);
+  CHECK(e->eje(0, 1) == -32767);
+  CHECK(e->eje(1, 1) == 5);
 }

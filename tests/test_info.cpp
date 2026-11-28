@@ -5,16 +5,19 @@
 TEST_CASE("info: muestra versión, núcleos encontrados y consolas") {
   std::map<std::string, std::string> i;
   std::vector<std::pair<Consola, InfoNucleo>> nucleos = {
-      {Consola::GBA, {"mGBA", "0.10.5"}}, {Consola::NES, {"FCEUmm", "fb919fb"}}, {Consola::SNES, {"Snes9x", "1.63"}}};
+      {Consola::GBA, {"mGBA", "0.10.5"}},
+      {Consola::NES, {"FCEUmm", "fb919fb"}},
+      {Consola::SNES, {"Snes9x", "1.63"}},
+      {Consola::N64, {"Mupen64Plus-Next", "2.8"}}};
   for (const auto& [k, v] : infoPrograma(nucleos)) i[k] = v;
   CHECK(i["Programa"] == "Big Nemu");
-  CHECK(i["Versión"] == "2.9");
+  CHECK(i["Versión"] == "3.0");
   CHECK(i[u8"Núcleo GB / GBC / GBA"] == "mGBA 0.10.5");
   CHECK(i[u8"Núcleo NES"] == "FCEUmm fb919fb");
   CHECK(i[u8"Núcleo SNES"] == "Snes9x 1.63");
-  CHECK(i[u8"Núcleo N64"] == u8"Mupen64Plus-Next (llega en la versión 3)");
-  CHECK(i["Consolas"] == "Game Boy, Game Boy Color, Game Boy Advance, NES y Super Nintendo");
-  CHECK(i["Formatos"] == ".gba, .gb, .gbc, .nes, .sfc, .smc y .zip");
+  CHECK(i[u8"Núcleo N64"] == "Mupen64Plus-Next 2.8");
+  CHECK(i["Consolas"] == "Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64");
+  CHECK(i["Formatos"] == ".gba, .gb, .gbc, .nes, .sfc, .smc, .z64, .v64, .n64 y .zip");
   CHECK(i["SDL"].rfind("3.", 0) == 0);
   CHECK(!i["Sistema"].empty());
   CHECK(!i[u8"Compilado"].empty());
@@ -25,6 +28,7 @@ TEST_CASE("info: un núcleo que falta se marca como no encontrado") {
   for (const auto& [k, v] : infoPrograma({{Consola::GBA, {"mGBA", "0.10.5"}}})) i[k] = v;
   CHECK(i[u8"Núcleo SNES"] == "no encontrado");
   CHECK(i[u8"Núcleo NES"] == "no encontrado");
+  CHECK(i[u8"Núcleo N64"] == "no encontrado");
 }
 
 TEST_CASE("info: url de carpeta con espacios y acentos") {

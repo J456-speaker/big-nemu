@@ -46,6 +46,22 @@ if [ ! -f "$SALIDA/snes9x_libretro.$EXT" ]; then
   cp "build-deps/snes9x-$PLAT/libretro/snes9x_libretro.$EXT" "$SALIDA/"
 fi
 
+# --- Mupen64Plus-Next (N64; dibuja con OpenGL). Es grande: pocos trabajos a la vez para no
+#     quedarse sin memoria. En Windows, LDFLAGS por entorno para que el Makefile le sume lo suyo.
+if [ ! -f "$SALIDA/mupen64plus_next_libretro.$EXT" ]; then
+  copia third_party/mupen64plus-libretro-nx "build-deps/n64-$PLAT"
+  J=$(( NUCLEOS_JOBS > 4 ? 4 : NUCLEOS_JOBS ))
+  if [ "$PLAT" = windows ]; then
+    LDFLAGS="-static" make -C "build-deps/n64-$PLAT" -j"$J" platform=win MSYSTEM=MINGW64 \
+      CC=x86_64-w64-mingw32-gcc-posix CXX=x86_64-w64-mingw32-g++-posix AR=x86_64-w64-mingw32-ar \
+      > "build-deps/n64-$PLAT.log" 2>&1 || { tail -20 "build-deps/n64-$PLAT.log"; exit 1; }
+  else
+    make -C "build-deps/n64-$PLAT" -j"$J" platform=$MK > "build-deps/n64-$PLAT.log" 2>&1 \
+      || { tail -20 "build-deps/n64-$PLAT.log"; exit 1; }
+  fi
+  cp "build-deps/n64-$PLAT/mupen64plus_next_libretro.$EXT" "$SALIDA/"
+fi
+
 # --- mGBA (GB, GBC, GBA), la misma versión 0.10.5 de siempre ---
 if [ ! -f "$SALIDA/mgba_libretro.$EXT" ]; then
   B="build-deps/mgba-retro-$PLAT"

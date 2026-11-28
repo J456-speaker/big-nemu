@@ -8,6 +8,7 @@ Este programa usa los siguientes componentes. Se agradece a sus autores.
 
 mGBA 0.10.5, núcleo de GB, GBC y GBA (Mozilla Public License 2.0) - https://mgba.io
 FCEUmm, núcleo de NES (GNU GPL 2; texto en Licencias) - https://github.com/libretro/libretro-fceumm
+Mupen64Plus-Next con GLideN64, núcleo de N64 (GNU GPL 2; texto en Licencias) - https://github.com/libretro/mupen64plus-libretro-nx
 Snes9x, núcleo de SNES (licencia propia, solo uso no comercial; texto en Licencias) - https://github.com/libretro/snes9x
 Cabecera libretro.h (MIT) - https://github.com/libretro/libretro-common
   Se usa sin modificaciones. Código fuente: https://github.com/mgba-emu/mgba/tree/0.10.5

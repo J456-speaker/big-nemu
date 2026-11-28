@@ -1,3 +1,3 @@
 #pragma once
-constexpr const char* kVersion = "2.9";
+constexpr const char* kVersion = "3.0";
 constexpr const char* kNombre = "Big Nemu";

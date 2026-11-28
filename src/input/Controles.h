@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -11,6 +12,9 @@ struct SDL_Gamepad;
 // Devuelve los botones RetroPad presionados (ver Boton en emu/Nucleo.h).
 uint32_t botonesDesde(const Ajustes& a, Consola consola, const bool* teclado,
                       const std::vector<SDL_Gamepad*>& controles);
-// Grupo de controles de una consola ("gameboy", "nes" o "snes").
+// Sticks analógicos (solo N64): {izquierdo X, izquierdo Y, derecho X, derecho Y}, -32767..32767.
+std::array<int16_t, 4> ejesDesde(const Ajustes& a, Consola consola, const bool* teclado,
+                                 const std::vector<SDL_Gamepad*>& controles);
+// Grupo de controles de una consola ("gameboy", "nes", "snes" o "n64").
 const char* grupoControles(Consola c);
 const char* nombreTecla(int scancode);

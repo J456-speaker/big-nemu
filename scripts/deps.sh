@@ -16,8 +16,16 @@ if [ ! -d SDL3-mingw ]; then curl -sSLf https://github.com/libsdl-org/SDL/releas
 # Núcleos libretro (NES, SNES) y la cabecera libretro.h
 [ -d libretro-fceumm ] || git clone -q --depth 1 https://github.com/libretro/libretro-fceumm
 [ -d snes9x ] || git clone -q --depth 1 https://github.com/libretro/snes9x
+[ -d mupen64plus-libretro-nx ] || git clone -q --depth 1 https://github.com/libretro/mupen64plus-libretro-nx
 [ -d libretro-common ] || git clone -q --depth 1 https://github.com/libretro/libretro-common
 cp -f libretro-common/include/libretro.h libretro.h
+if [ ! -f roms/FillRectangle.z64 ]; then
+  TMPN="$(mktemp -d)"
+  git clone -q --depth 1 --filter=blob:none --sparse https://github.com/PeterLemon/N64 "$TMPN/n64"
+  git -C "$TMPN/n64" sparse-checkout set RDP/16BPP/Rectangle/FillRectangle/FillRectangle320x240
+  cp "$TMPN/n64/RDP/16BPP/Rectangle/FillRectangle/FillRectangle320x240/FillRectangle16BPP320X240.N64" roms/FillRectangle.z64
+  rm -rf "$TMPN"
+fi
 if [ ! -f roms/nestest.nes ] || [ ! -f roms/HelloWorld.sfc ]; then
   mkdir -p roms
   TMPR="$(mktemp -d)"

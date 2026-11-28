@@ -27,7 +27,12 @@ struct Ajustes {
   std::map<std::string, std::map<std::string, int>> controlGrupos;
 };
 
-// Grupos de controles: "gameboy" (GB, GBC y GBA), "nes" y "snes".
+// Gatillos del control (son ejes en SDL): se guardan con estos números en lugar de un botón.
+constexpr int kGatilloIzquierdo = 1000;
+constexpr int kGatilloDerecho = 1001;
+const char* nombreGatillo(int codigo);  // "LT", "RT" o nullptr
+
+// Grupos de controles: "gameboy" (GB, GBC y GBA), "nes", "snes" y "n64".
 extern const std::vector<std::string> kGruposControles;
 // Botones de un grupo, en el orden en que se muestran.
 const std::vector<std::string>& botonesDeGrupo(const std::string& grupo);

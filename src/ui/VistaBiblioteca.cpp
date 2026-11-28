@@ -309,8 +309,8 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::Combo("##orden", &orden, ordenes, 2)) e.orden = orden == 0 ? Orden::Recientes : Orden::Nombre;
   ImGui::SameLine();
   ImGui::SetNextItemWidth(anchoConsola);
-  const char* consolas[] = {T("Todas"), "GB", "GBC", "GBA", "NES", "SNES"};
-  ImGui::Combo("##consola", &e.consola, consolas, 6);
+  const char* consolas[] = {T("Todas"), "GB", "GBC", "GBA", "NES", "SNES", "N64"};
+  ImGui::Combo("##consola", &e.consola, consolas, 7);
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Mostrar solo una consola"));
   ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
@@ -403,8 +403,8 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   }
 
   // ---- Rejilla de juegos ----
-  static const Consola kConsolasFiltro[] = {Consola::GB, Consola::GB, Consola::GBC, Consola::GBA, Consola::NES,
-                                            Consola::SNES};
+  static const Consola kConsolasFiltro[] = {Consola::GB,  Consola::GB,   Consola::GBC, Consola::GBA,
+                                            Consola::NES, Consola::SNES, Consola::N64};
   auto juegos = bib.listar(e.filtro, e.orden,
                            e.consola > 0 ? std::optional<Consola>(kConsolasFiltro[e.consola]) : std::nullopt,
                            buscando ? std::nullopt : std::optional<std::string>(e.carpeta));
@@ -420,7 +420,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       lineas[1] = T("Arrastra un juego a la carpeta, o clic derecho en el juego > «Mover a carpeta».");
     } else if (!e.filtro[0] && e.consola == 0) {
       lineas[0] = T("Todavía no tienes juegos.");
-      lineas[1] = T("Arrastra juegos (.gba, .gb, .gbc, .nes, .sfc) aquí o usa «Agregar juegos».");
+      lineas[1] = T("Arrastra juegos (.gba, .gb, .gbc, .nes, .sfc, .z64) aquí o usa «Agregar juegos».");
     }
     ImVec2 area = ImGui::GetContentRegionAvail();
     ImGui::SetCursorPosY(std::max(0.f, area.y / 2 - ImGui::GetTextLineHeightWithSpacing()));

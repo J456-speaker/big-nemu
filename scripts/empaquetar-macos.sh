@@ -14,6 +14,6 @@ cp dist/LEEME-MAC.txt "$S/LEEME.txt"
 cp dist/LICENCIAS.txt "$S/"
 mkdir -p "$S/Licencias" && cp dist/Licencias/*.txt "$S/Licencias/"
 mkdir -p dist
-rm -f dist/BigNemu-Mac-v2.9.zip
-(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Big Nemu" ../dist/BigNemu-Mac-v2.9.zip)
-ls -la dist/BigNemu-Mac-v2.9.zip
+rm -f dist/BigNemu-Mac-v3.0.zip
+(cd build-paquete-mac && ditto -c -k --sequesterRsrc --keepParent "Big Nemu" ../dist/BigNemu-Mac-v3.0.zip)
+ls -la dist/BigNemu-Mac-v3.0.zip

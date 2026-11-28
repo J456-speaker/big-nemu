@@ -1,6 +1,9 @@
 #include "emu/Nucleo.h"
 
 #include <SDL3/SDL_loadso.h>
+#include <SDL3/SDL_init.h>
+#include <SDL3/SDL_opengl.h>
+#include <SDL3/SDL_video.h>
 #include <SDL3/SDL_stdinc.h>
 
 #include <cstdio>
@@ -95,6 +98,152 @@ struct NucleoInterno {
   std::vector<int16_t> audio;
   size_t audioLeido = 0;  // muestras ya entregadas del principio de "audio"
   uint32_t botones = 0;
+  int16_t ejes[2][2] = {};
+  // Opciones que el núcleo declara, con su valor predeterminado (las de kOpciones mandan).
+  std::map<std::string, std::string> opciones;
+
+  void registrarDefinicionesV1(const retro_core_option_definition* d) {
+    for (; d && d->key; ++d)
+      if (d->default_value) opciones[d->key] = d->default_value;
+      else if (d->values[0].value) opciones[d->key] = d->values[0].value;
+  }
+  void registrarDefinicionesV2(const retro_core_option_v2_definition* d) {
+    for (; d && d->key; ++d)
+      if (d->default_value) opciones[d->key] = d->default_value;
+      else if (d->values[0].value) opciones[d->key] = d->values[0].value;
+  }
+
+  // ---- Dibujo con OpenGL (N64): ventana oculta con su propio contexto y un framebuffer ----
+  bool usaGL = false;
+  retro_hw_render_callback hw{};
+  SDL_Window* ventanaGL = nullptr;
+  SDL_GLContext contextoGL = nullptr;
+  bool videoIniciado = false;
+  GLuint fbo = 0, colorRb = 0, profRb = 0;
+  int fboAncho = 0, fboAlto = 0;
+  std::vector<uint32_t> lectura;
+  struct {
+    PFNGLGENFRAMEBUFFERSPROC GenFramebuffers;
+    PFNGLBINDFRAMEBUFFERPROC BindFramebuffer;
+    PFNGLDELETEFRAMEBUFFERSPROC DeleteFramebuffers;
+    PFNGLGENRENDERBUFFERSPROC GenRenderbuffers;
+    PFNGLBINDRENDERBUFFERPROC BindRenderbuffer;
+    PFNGLDELETERENDERBUFFERSPROC DeleteRenderbuffers;
+    PFNGLRENDERBUFFERSTORAGEPROC RenderbufferStorage;
+    PFNGLFRAMEBUFFERRENDERBUFFERPROC FramebufferRenderbuffer;
+    PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
+    void(APIENTRY* ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
+    void(APIENTRY* PixelStorei)(GLenum, GLint);
+  } gl{};
+
+  // El contexto de Big Nemu se pone activo mientras corre el núcleo y después se devuelve el anterior.
+  struct ContextoActivo {
+    SDL_Window* w = nullptr;
+    SDL_GLContext c = nullptr;
+    bool cambiado = false;
+    ContextoActivo(NucleoInterno& n) {
+      if (!n.contextoGL) return;
+      w = SDL_GL_GetCurrentWindow();
+      c = SDL_GL_GetCurrentContext();
+      if (c != n.contextoGL) cambiado = SDL_GL_MakeCurrent(n.ventanaGL, n.contextoGL);
+    }
+    ~ContextoActivo() {
+      if (cambiado) SDL_GL_MakeCurrent(w, c);
+    }
+  };
+
+  bool crearGL(std::string& error) {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+      error = "No se pudo iniciar el video para este juego.";
+      return false;
+    }
+    videoIniciado = true;
+    SDL_GL_ResetAttributes();
+    bool core = hw.context_type == RETRO_HW_CONTEXT_OPENGL_CORE;
+    if (core) {
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, std::max(3u, hw.version_major));
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, hw.version_major ? hw.version_minor : 3);
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#ifdef __APPLE__
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+#endif
+    }
+    SDL_GLContext antes = SDL_GL_GetCurrentContext();
+    SDL_Window* antesW = SDL_GL_GetCurrentWindow();
+    ventanaGL = SDL_CreateWindow("Big Nemu GL", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    if (ventanaGL) contextoGL = SDL_GL_CreateContext(ventanaGL);
+    SDL_GL_ResetAttributes();
+    if (!contextoGL) {
+      error = "Tu computadora no tiene OpenGL 3.3, que hace falta para los juegos de N64.";
+      if (antes) SDL_GL_MakeCurrent(antesW, antes);
+      return false;
+    }
+#define GLF(x) gl.x = reinterpret_cast<decltype(gl.x)>(SDL_GL_GetProcAddress("gl" #x))
+    GLF(GenFramebuffers); GLF(BindFramebuffer); GLF(DeleteFramebuffers); GLF(GenRenderbuffers);
+    GLF(BindRenderbuffer); GLF(DeleteRenderbuffers); GLF(RenderbufferStorage); GLF(FramebufferRenderbuffer);
+    GLF(CheckFramebufferStatus); GLF(ReadPixels); GLF(PixelStorei);
+#undef GLF
+    bool ok = gl.GenFramebuffers && gl.BindFramebuffer && gl.GenRenderbuffers && gl.RenderbufferStorage &&
+              gl.FramebufferRenderbuffer && gl.ReadPixels;
+    if (ok) {
+      fboAncho = std::max(1u, av.geometry.max_width);
+      fboAlto = std::max(1u, av.geometry.max_height);
+      gl.GenFramebuffers(1, &fbo);
+      gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+      gl.GenRenderbuffers(1, &colorRb);
+      gl.BindRenderbuffer(GL_RENDERBUFFER, colorRb);
+      gl.RenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, fboAncho, fboAlto);
+      gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, colorRb);
+      if (hw.depth) {
+        gl.GenRenderbuffers(1, &profRb);
+        gl.BindRenderbuffer(GL_RENDERBUFFER, profRb);
+        gl.RenderbufferStorage(GL_RENDERBUFFER, hw.stencil ? GL_DEPTH24_STENCIL8 : GL_DEPTH_COMPONENT24, fboAncho,
+                               fboAlto);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, hw.stencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT,
+                                   GL_RENDERBUFFER, profRb);
+      }
+      ok = gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    }
+    if (!ok) error = "Tu computadora no tiene OpenGL 3.3, que hace falta para los juegos de N64.";
+    else if (hw.context_reset) hw.context_reset();  // aquí el núcleo prepara sus gráficos
+    if (antes) SDL_GL_MakeCurrent(antesW, antes);
+    return ok;
+  }
+
+  void cerrarGL() {
+    if (contextoGL) {
+      ContextoActivo activoGL(*this);
+      if (fbo) gl.DeleteFramebuffers(1, &fbo);
+      if (colorRb) gl.DeleteRenderbuffers(1, &colorRb);
+      if (profRb) gl.DeleteRenderbuffers(1, &profRb);
+    }
+    if (contextoGL) SDL_GL_DestroyContext(contextoGL);
+    if (ventanaGL) SDL_DestroyWindow(ventanaGL);
+    contextoGL = nullptr;
+    ventanaGL = nullptr;
+    fbo = colorRb = profRb = 0;
+    if (videoIniciado) SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    videoIniciado = false;
+  }
+
+  // Lee el cuadro que el núcleo dibujó en el framebuffer (de abajo hacia arriba en OpenGL).
+  void leerCuadroGL(unsigned w, unsigned h) {
+    w = std::min<unsigned>(w, fboAncho);
+    h = std::min<unsigned>(h, fboAlto);
+    lectura.resize((size_t)w * h);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+    gl.PixelStorei(GL_PACK_ALIGNMENT, 4);
+    gl.ReadPixels(0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, lectura.data());
+    ancho = (int)w;
+    alto = (int)h;
+    imagen.resize((size_t)w * h);
+    for (unsigned y = 0; y < h; ++y) {
+      unsigned origen = hw.bottom_left_origin ? h - 1 - y : y;
+      uint32_t* out = &imagen[(size_t)y * w];
+      const uint32_t* in = &lectura[(size_t)origen * w];
+      for (unsigned x = 0; x < w; ++x) out[x] = in[x] | 0xFF000000u;  // RGBA en memoria = XBGR8888
+    }
+  }
 
   bool cargar(const fs::path& libreria, std::string& error) {
     so = SDL_LoadObject(libreria.u8string().c_str());
@@ -126,8 +275,13 @@ struct NucleoInterno {
   }
 
   void cerrar() {
-    if (juegoCargado) unload_game();
-    if (iniciado) deinit();
+    {
+      ContextoActivo activoGL(*this);  // el núcleo de N64 limpia sus gráficos con su contexto activo
+      if (juegoCargado) unload_game();
+      if (contextoGL && hw.context_destroy) hw.context_destroy();
+      if (iniciado) deinit();
+    }
+    if (usaGL) cerrarGL();
     if (so) SDL_UnloadObject(so);
     std::error_code ec;
     if (!archivoTemporal.empty()) fs::remove(archivoTemporal, ec);
@@ -174,11 +328,46 @@ bool RETRO_CALLCONV entorno(unsigned cmd, void* data) {
       return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
       auto* v = static_cast<retro_variable*>(data);
-      auto it = v && v->key ? kOpciones.find(v->key) : kOpciones.end();
-      if (it == kOpciones.end()) return false;
-      v->value = it->second.c_str();
+      if (!v || !v->key) return false;
+      auto it = kOpciones.find(v->key);
+      if (it != kOpciones.end()) {
+        v->value = it->second.c_str();
+        return true;
+      }
+      if (!n) return false;
+      auto jt = n->opciones.find(v->key);
+      if (jt == n->opciones.end()) return false;
+      v->value = jt->second.c_str();
       return true;
     }
+    case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
+      *static_cast<unsigned*>(data) = 2;
+      return true;
+    case RETRO_ENVIRONMENT_SET_VARIABLES:  // "Descripción; valor1|valor2": el primero es el predeterminado
+      for (auto* v = static_cast<const retro_variable*>(data); n && v && v->key; ++v) {
+        std::string s = v->value ? v->value : "";
+        size_t a = s.find("; ");
+        if (a == std::string::npos) continue;
+        s = s.substr(a + 2);
+        n->opciones[v->key] = s.substr(0, s.find('|'));
+      }
+      return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:
+      if (n) n->registrarDefinicionesV1(static_cast<const retro_core_option_definition*>(data));
+      return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:
+      if (n) n->registrarDefinicionesV1(static_cast<const retro_core_options_intl*>(data)->us);
+      return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
+      if (n && data) n->registrarDefinicionesV2(static_cast<const retro_core_options_v2*>(data)->definitions);
+      return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
+      if (n && data && static_cast<const retro_core_options_v2_intl*>(data)->us)
+        n->registrarDefinicionesV2(static_cast<const retro_core_options_v2_intl*>(data)->us->definitions);
+      return true;
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
+    case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK:
+      return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
       *static_cast<bool*>(data) = false;
       return true;
@@ -187,12 +376,26 @@ bool RETRO_CALLCONV entorno(unsigned cmd, void* data) {
       return true;
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
       return true;
-    case RETRO_ENVIRONMENT_SET_VARIABLES:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
     case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
     case RETRO_ENVIRONMENT_SET_SUBSYSTEM_INFO:
+      return true;
+    case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+      auto* h = static_cast<retro_hw_render_callback*>(data);
+      if (!n || (h->context_type != RETRO_HW_CONTEXT_OPENGL && h->context_type != RETRO_HW_CONTEXT_OPENGL_CORE))
+        return false;
+      h->get_current_framebuffer = []() -> uintptr_t { return activo ? activo->fbo : 0; };
+      h->get_proc_address = [](const char* s) -> retro_proc_address_t {
+        return reinterpret_cast<retro_proc_address_t>(SDL_GL_GetProcAddress(s));
+      };
+      n->hw = *h;
+      n->usaGL = true;
+      return true;
+    }
+    case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+      *static_cast<unsigned*>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
       return true;
     case RETRO_ENVIRONMENT_SET_GEOMETRY:
       if (n) n->av.geometry = *static_cast<const retro_game_geometry*>(data);
@@ -209,6 +412,10 @@ inline uint32_t xbgr(uint8_t r, uint8_t g, uint8_t b) { return 0xFF000000u | (b 
 
 void RETRO_CALLCONV video(const void* datos, unsigned w, unsigned h, size_t pitch) {
   NucleoInterno* n = activo;
+  if (n && datos == RETRO_HW_FRAME_BUFFER_VALID) {
+    if (n->contextoGL && w && h) n->leerCuadroGL(w, h);
+    return;
+  }
   if (!n || !datos || !w || !h) return;  // sin datos: repetir el cuadro anterior
   n->ancho = (int)w;
   n->alto = (int)h;
@@ -248,8 +455,11 @@ size_t RETRO_CALLCONV lote(const int16_t* datos, size_t cuadros) {
 
 void RETRO_CALLCONV sondeo() {}
 
-int16_t RETRO_CALLCONV estadoBoton(unsigned puerto, unsigned dispositivo, unsigned, unsigned id) {
-  if (!activo || puerto != 0 || dispositivo != RETRO_DEVICE_JOYPAD) return 0;
+int16_t RETRO_CALLCONV estadoBoton(unsigned puerto, unsigned dispositivo, unsigned indice, unsigned id) {
+  if (!activo || puerto != 0) return 0;
+  if (dispositivo == RETRO_DEVICE_ANALOG)
+    return indice <= 1 && id <= 1 ? activo->ejes[indice][id] : 0;
+  if (dispositivo != RETRO_DEVICE_JOYPAD) return 0;
   if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(activo->botones & 0xFFFF);
   return id < 16 ? (int16_t)((activo->botones >> id) & 1) : 0;
 }
@@ -329,6 +539,11 @@ std::unique_ptr<Nucleo> Nucleo::abrir(const fs::path& libreria, const RomCargada
   n.juegoCargado = true;
   if (n.set_controller_port_device) n.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
   n.get_system_av_info(&n.av);
+  if (n.usaGL && !n.crearGL(error)) {
+    n.cerrar();
+    activo = nullptr;
+    return nullptr;
+  }
   n.ancho = (int)n.av.geometry.base_width;
   n.alto = (int)n.av.geometry.base_height;
   n.imagen.assign((size_t)std::max(1, n.ancho) * std::max(1, n.alto), 0xFF000000u);
@@ -352,8 +567,18 @@ Nucleo::~Nucleo() {
 
 void Nucleo::ejecutarCuadro(uint32_t botones) {
   d_->botones = botones;
+  NucleoInterno::ContextoActivo gl(*d_);
   d_->run();
 }
+
+void Nucleo::fijarEjes(int16_t izqX, int16_t izqY, int16_t derX, int16_t derY) {
+  d_->ejes[0][0] = izqX;
+  d_->ejes[0][1] = izqY;
+  d_->ejes[1][0] = derX;
+  d_->ejes[1][1] = derY;
+}
+
+int16_t Nucleo::eje(int stick, int e) const { return (stick >= 0 && stick < 2 && e >= 0 && e < 2) ? d_->ejes[stick][e] : 0; }
 
 const uint32_t* Nucleo::imagen() const { return d_->imagen.data(); }
 int Nucleo::ancho() const { return d_->ancho; }
@@ -376,6 +601,7 @@ size_t Nucleo::leerAudio(int16_t* destino, size_t maxCuadros) {
 }
 
 bool Nucleo::guardarEstado(const fs::path& ruta) {
+  NucleoInterno::ContextoActivo gl(*d_);
   size_t tam = d_->serialize_size();
   if (!tam) return false;
   std::vector<uint8_t> b(tam);
@@ -384,13 +610,17 @@ bool Nucleo::guardarEstado(const fs::path& ruta) {
 }
 
 bool Nucleo::cargarEstado(const fs::path& ruta) {
+  NucleoInterno::ContextoActivo gl(*d_);
   std::vector<uint8_t> b;
   if (!leerArchivo(ruta, b) || b.empty()) return false;
   if (b.size() < d_->serialize_size()) return false;  // de otra versión o dañado
   return d_->unserialize(b.data(), b.size());
 }
 
-void Nucleo::reiniciar() { d_->reset(); }
+void Nucleo::reiniciar() {
+  NucleoInterno::ContextoActivo gl(*d_);
+  d_->reset();
+}
 
 void Nucleo::guardarPartida() {
   NucleoInterno& n = *d_;

@@ -6,6 +6,7 @@
 
 namespace {
 const char* nombreBotonControl(int b) {
+  if (const char* g = nombreGatillo(b)) return g;
   switch (b) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return T("A (abajo)");
     case SDL_GAMEPAD_BUTTON_EAST: return T("B (derecha)");
@@ -92,12 +93,12 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
     if (ImGui::BeginTabItem(T("Controles"), nullptr, std::exchange(e.abrirControles, false) ? ImGuiTabItemFlags_SetSelected : 0)) {
       ImGui::Spacing();
       // Cada consola tiene sus propios controles
-      const char* grupos[] = {T("Game Boy, GBC y GBA"), "NES", "Super Nintendo"};
+      const char* grupos[] = {T("Game Boy, GBC y GBA"), "NES", "Super Nintendo", "Nintendo 64"};
       ImGui::AlignTextToFramePadding();
       ImGui::TextUnformatted(T("Consola"));
       ImGui::SameLine();
       ImGui::SetNextItemWidth(-1);
-      if (ImGui::Combo("##grupo", &e.grupoControles, grupos, 3)) {
+      if (ImGui::Combo("##grupo", &e.grupoControles, grupos, 4)) {
         e.esperandoTecla.clear();
         e.esperandoControl.clear();
       }
@@ -118,13 +119,13 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
           ImGui::AlignTextToFramePadding();
           ImGui::TextUnformatted(T(n.c_str()));
           ImGui::TableNextColumn();
-          std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : nombreTecla(teclas[n]);
+          std::string t = e.esperandoTecla == n ? T("Presiona una tecla...") : (teclas.count(n) ? nombreTecla(teclas.at(n)) : "-");
           if (BotonAnimado((t + "##k").c_str(), ImVec2(-1, 0))) {
             e.esperandoTecla = n;
             e.esperandoControl.clear();
           }
           ImGui::TableNextColumn();
-          std::string g = e.esperandoControl == n ? T("Presiona un botón...") : nombreBotonControl(control[n]);
+          std::string g = e.esperandoControl == n ? T("Presiona un botón...") : (control.count(n) ? nombreBotonControl(control.at(n)) : T("- (usa el stick)"));
           if (BotonAnimado((g + "##g").c_str(), ImVec2(-1, 0))) {
             e.esperandoControl = n;
             e.esperandoTecla.clear();
