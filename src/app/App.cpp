@@ -333,7 +333,7 @@ void App::abrirDialogoAgregar() {
   dialogoAbierto_ = true;
   // SDL usa los filtros hasta que se cierra el diálogo: deben vivir más allá de esta función
   static SDL_DialogFileFilter filtros[1];
-  filtros[0] = {T("Juegos de GBA, GB y GBC"), "gba;gb;gbc;zip"};
+  filtros[0] = {T("Juegos de GBA, GB, GBC, NES y SNES"), "gba;gb;gbc;nes;sfc;smc;zip"};
   SDL_ShowOpenFileDialog(
       [](void* yo, const char* const* lista, int) {
         auto* app = static_cast<App*>(yo);

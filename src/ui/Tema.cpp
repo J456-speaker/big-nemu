@@ -10,7 +10,7 @@ namespace fs = std::filesystem;
 
 namespace {
 const char* kImagenes[] = {"logo",        "tarjeta",    "tarjeta-seleccionada",
-                           "consola-gba", "consola-gbc", "consola-gb", "pausa",
+                           "consola-gba", "consola-gbc", "consola-gb", "consola-nes", "consola-snes", "consola-n64", "pausa",
                            "icono"};
 const char* kSonidos[] = {"mover", "elegir", "pausa", "volver", "agregado", "error"};
 

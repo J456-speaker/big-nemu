@@ -13,6 +13,9 @@ uint32_t colorConsola(Consola c) {
   switch (c) {
     case Consola::GBA: return 0x6A4FC8FF;
     case Consola::GBC: return 0x1FA39AFF;
+    case Consola::NES: return 0xC8404FFF;
+    case Consola::SNES: return 0x7E64D6FF;
+    case Consola::N64: return 0x2F78D0FF;
     default: return 0x7E9A3AFF;
   }
 }
@@ -20,6 +23,9 @@ const char* siglaConsola(Consola c) {
   switch (c) {
     case Consola::GBA: return "GBA";
     case Consola::GBC: return "GBC";
+    case Consola::NES: return "NES";
+    case Consola::SNES: return "SNES";
+    case Consola::N64: return "N64";
     default: return "GB";
   }
 }
@@ -27,6 +33,9 @@ const char* imagenConsola(Consola c) {
   switch (c) {
     case Consola::GBA: return "consola-gba";
     case Consola::GBC: return "consola-gbc";
+    case Consola::NES: return "consola-nes";
+    case Consola::SNES: return "consola-snes";
+    case Consola::N64: return "consola-n64";
     default: return "consola-gb";
   }
 }
@@ -203,9 +212,10 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   bool hayFondos = true;  // el menú "Fondo" siempre está: también sirve para agregar los tuyos
   float anchoBuscar = 240 * dpi;
   float anchoOrden = 122 * dpi;
+  float anchoConsola = std::max(96 * dpi, ImGui::CalcTextSize(T("Todas")).x + 44 * dpi);
   float derecha = ImGui::GetWindowContentRegionMax().x;
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
-  float x = derecha - (anchoBuscar + anchoOrden + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
+  float x = derecha - (anchoBuscar + anchoOrden + anchoConsola + ImGui::GetStyle().ItemSpacing.x + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
                        (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
                        anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x);
   float minimo = finLogo + 24 * dpi;
@@ -221,6 +231,11 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   const char* ordenes[] = {T("Recientes"), "A - Z"};
   int orden = e.orden == Orden::Recientes ? 0 : 1;
   if (ImGui::Combo("##orden", &orden, ordenes, 2)) e.orden = orden == 0 ? Orden::Recientes : Orden::Nombre;
+  ImGui::SameLine();
+  ImGui::SetNextItemWidth(anchoConsola);
+  const char* consolas[] = {T("Todas"), "GB", "GBC", "GBA", "NES", "SNES"};
+  ImGui::Combo("##consola", &e.consola, consolas, 6);
+  if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Mostrar solo una consola"));
   ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
   if (BotonAnimado(T("Agregar juegos"), ImVec2(anchoBotones, 0))) accion.tipo = AccionBiblioteca::Agregar;
@@ -274,12 +289,15 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 16 * dpi);
 
   // ---- Rejilla de juegos ----
-  auto juegos = bib.listar(e.filtro, e.orden);
+  static const Consola kConsolasFiltro[] = {Consola::GB, Consola::GB, Consola::GBC, Consola::GBA, Consola::NES,
+                                            Consola::SNES};
+  auto juegos = bib.listar(e.filtro, e.orden,
+                           e.consola > 0 ? std::optional<Consola>(kConsolasFiltro[e.consola]) : std::nullopt);
   if (juegos.empty()) {
     const char* lineas[2] = {T("Ningún juego coincide con la búsqueda."), ""};
-    if (!e.filtro[0]) {
+    if (!e.filtro[0] && e.consola == 0) {
       lineas[0] = T("Todavía no tienes juegos.");
-      lineas[1] = T("Arrastra archivos .gba, .gb o .gbc aquí o usa «Agregar juegos».");
+      lineas[1] = T("Arrastra juegos (.gba, .gb, .gbc, .nes, .sfc) aquí o usa «Agregar juegos».");
     }
     ImVec2 area = ImGui::GetContentRegionAvail();
     ImGui::SetCursorPosY(std::max(0.f, area.y / 2 - ImGui::GetTextLineHeightWithSpacing()));
@@ -289,7 +307,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
       ImGui::TextUnformatted(l);
     }
     ImGui::PopStyleColor();
-    if (!e.filtro[0]) {
+    if (!e.filtro[0] && e.consola == 0) {
       ImGui::Spacing();
       float bw = 300 * dpi;
       ImGui::SetCursorPosX(std::max(0.f, (area.x - bw) / 2));

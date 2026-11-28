@@ -24,6 +24,9 @@ const char* claveConsola(Consola c) {
   switch (c) {
     case Consola::GBA: return "gba";
     case Consola::GBC: return "gbc";
+    case Consola::NES: return "nes";
+    case Consola::SNES: return "snes";
+    case Consola::N64: return "n64";
     default: return "gb";
   }
 }
@@ -31,6 +34,9 @@ const char* claveConsola(Consola c) {
 Consola consolaDeClave(const std::string& s) {
   if (s == "gba") return Consola::GBA;
   if (s == "gbc") return Consola::GBC;
+  if (s == "nes") return Consola::NES;
+  if (s == "snes") return Consola::SNES;
+  if (s == "n64") return Consola::N64;
   return Consola::GB;
 }
 
@@ -143,10 +149,11 @@ void Biblioteca::marcarJugado(const std::string& id) {
   }
 }
 
-std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden) const {
+std::vector<Juego> Biblioteca::listar(const std::string& filtro, Orden orden, std::optional<Consola> consola) const {
   std::string f = normalizarTexto(filtro);
   std::vector<Juego> out;
   for (const auto& g : juegos_) {
+    if (consola && g.consola != *consola) continue;
     if (f.empty() || normalizarTexto(g.titulo).find(f) != std::string::npos) out.push_back(g);
   }
   if (orden == Orden::Recientes) {

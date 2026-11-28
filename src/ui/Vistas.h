@@ -22,6 +22,7 @@ struct AccionBiblioteca {
 struct EstadoVistaBiblioteca {
   char filtro[128] = "";
   Orden orden = Orden::Recientes;
+  int consola = 0;  // filtro: 0 = todas, 1 GB, 2 GBC, 3 GBA, 4 NES, 5 SNES
   std::string mensaje;
   double mensajeHasta = 0;
   std::string confirmarEliminar;  // id del juego a confirmar

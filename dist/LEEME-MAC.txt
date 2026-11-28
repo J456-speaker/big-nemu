@@ -1,6 +1,6 @@
 BIG NEMU PARA MAC
 ======================
-Versión 2.8 · Emulador de Game Boy, Game Boy Color y Game Boy Advance · Funciona con mGBA
+Versión 2.9 · Game Boy, Game Boy Color, Game Boy Advance, NES y Super Nintendo · Núcleos mGBA, FCEUmm y Snes9x
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR
@@ -12,7 +12,7 @@ CÓMO EMPEZAR
      "Abrir de todas formas" junto al nombre de la app. Confirma con tu contraseña.
    - En macOS 14 o anterior también sirve: clic derecho sobre la app > Abrir > Abrir.
    Esto solo se hace una vez.
-4. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc (o .zip) a la ventana.
+4. Toca "Agregar juegos" o arrastra tus archivos .gba, .gb, .gbc, .nes, .sfc, .smc (o .zip) a la ventana.
    ¿No tienes juegos? El botón "Juegos gratis" abre Homebrew Hub, con cientos de
    juegos gratuitos y legales hechos por fans.
 
@@ -24,12 +24,13 @@ JUEGO Y MÚSICA DE FÁBRICA
    - "Big Nemu - Plaza": una canción original y tranquila hecha para este emulador.
   Si los quitas, no vuelven a aparecer. Tus propias canciones se agregan con "Música".
 
-CONTROLES DEL TECLADO (se cambian en Ajustes > Controles)
+CONTROLES DEL TECLADO (se cambian en Ajustes > Controles; cada consola tiene los suyos)
   Flechas ........ Cruceta
   X .............. A
   Z .............. B
-  A .............. L
-  S .............. R
+  A .............. L (en Super Nintendo: Y)
+  S .............. R (en Super Nintendo: X)
+  Q / W .......... L / R de Super Nintendo
   Return ......... Start
   Borrar (⌫) ..... Select
   Esc ............ Pausa (guardar/cargar estado, reiniciar, volver a la biblioteca)
@@ -64,11 +65,11 @@ PORTADAS
   Con control: botón X sobre el juego. Las portadas se guardan en la carpeta Portadas.
 
 ACERCA DE
-  En Ajustes > Acerca de ves la versión, el núcleo (mGBA 0.10.5), las consolas que
+  En Ajustes > Acerca de ves la versión, los núcleos (mGBA, FCEUmm y Snes9x), las consolas que
   emula, dónde se guardan tus datos (con un botón para abrir esa carpeta) y los créditos.
 
 ROM HACKS
-  Funcionan si el archivo ya viene parchado (.gba, .gb, .gbc). Si viene como parche
+  Funcionan si el archivo ya viene parchado (.gba, .gb, .gbc, .nes, .sfc). Si viene como parche
   (.ips, .ups o .bps), aplícalo primero con Rom Patcher JS
   (www.marcrobledo.com/RomPatcher.js) y agrega el archivo resultante.
 

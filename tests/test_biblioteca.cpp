@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "util.h"
 #include "library/Biblioteca.h"
+#include <fstream>
 
 TEST_CASE("biblioteca: agregar copia el juego") {
   CarpetaTemporal t;
@@ -107,4 +108,36 @@ TEST_CASE("biblioteca: detecta carpeta de datos sin permiso de escritura") {
   escribirTodo(t.ruta / "archivo", {1});
   Biblioteca mala(t.ruta / "archivo" / "Datos");  // ruta debajo de un archivo: imposible escribir
   CHECK_FALSE(mala.sePuedeEscribir());
+}
+
+TEST_CASE("biblioteca: NES y SNES conservan su consola al releer y se filtran por consola") {
+  CarpetaTemporal t;
+  {
+    Biblioteca b(t.ruta);
+    REQUIRE(b.agregar(romPrueba("nestest.nes")).ok);
+    REQUIRE(b.agregar(romPrueba("HelloWorld.sfc")).ok);
+    REQUIRE(b.agregar(romPrueba("hello.gba")).ok);
+  }
+  Biblioteca b(t.ruta);
+  auto nes = b.listar("", Orden::Nombre, Consola::NES);
+  REQUIRE(nes.size() == 1);
+  CHECK(nes[0].consola == Consola::NES);
+  auto snes = b.listar("", Orden::Nombre, Consola::SNES);
+  REQUIRE(snes.size() == 1);
+  CHECK(fs::exists(b.rutaRom(snes[0])));
+  CHECK(b.rutaRom(snes[0]).extension() == ".sfc");
+  CHECK(b.listar("", Orden::Nombre).size() == 3);
+}
+
+TEST_CASE("biblioteca: un biblioteca.json de la v2.8 se lee igual") {
+  CarpetaTemporal t;
+  {
+    std::ofstream f(t.ruta / "biblioteca.json");
+    f << R"({"version":1,"juegos":[{"id":"0000abcd","titulo":"Viejo","consola":"gbc","archivo":"0000abcd.gbc","agregado":5,"ultimaVez":7}]})";
+  }
+  Biblioteca b(t.ruta);
+  auto l = b.listar("", Orden::Nombre);
+  REQUIRE(l.size() == 1);
+  CHECK(l[0].consola == Consola::GBC);
+  CHECK(l[0].ultimaVez == 7);
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <map>
 #include <string>
 #include <vector>
@@ -25,7 +26,9 @@ class Biblioteca {
   ResultadoAgregar agregar(const std::filesystem::path& archivo);
   void eliminar(const std::string& id);
   void marcarJugado(const std::string& id);
-  std::vector<Juego> listar(const std::string& filtro, Orden orden) const;
+  // Juegos cuyo título contiene "filtro"; si se da "consola", solo los de esa consola.
+  std::vector<Juego> listar(const std::string& filtro, Orden orden,
+                            std::optional<Consola> consola = std::nullopt) const;
   const Juego* buscar(const std::string& id) const;
   std::filesystem::path rutaRom(const Juego&) const;
   std::filesystem::path rutaPartida(const Juego&) const;
