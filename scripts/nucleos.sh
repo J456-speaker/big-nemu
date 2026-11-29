@@ -50,6 +50,9 @@ fi
 #     quedarse sin memoria. En Windows, LDFLAGS por entorno para que el Makefile le sume lo suyo.
 if [ ! -f "$SALIDA/mupen64plus_next_libretro.$EXT" ]; then
   copia third_party/mupen64plus-libretro-nx "build-deps/n64-$PLAT"
+  # Las herramientas nuevas de Apple definen TARGET_OS_MAC y el libpng que trae Mupen
+  # entonces busca <fp.h>, un archivo de las Mac antiguas que ya no existe. Se quita esa condición.
+  find "build-deps/n64-$PLAT" -name pngpriv.h -exec perl -pi -e 's/ \|\| defined\(TARGET_OS_MAC\)//' {} +
   J=$(( NUCLEOS_JOBS > 4 ? 4 : NUCLEOS_JOBS ))
   if [ "$PLAT" = windows ]; then
     LDFLAGS="-static" make -C "build-deps/n64-$PLAT" -j"$J" platform=win MSYSTEM=MINGW64 \
