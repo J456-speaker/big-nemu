@@ -51,6 +51,12 @@ const std::map<std::string, std::string> kOpciones = {
     {"mgba_use_bios", "OFF"},
     {"mgba_skip_bios", "ON"},
     {"mgba_sgb_borders", "OFF"},
+#ifdef __APPLE__
+    // En Mac, el OpenGL de Apple (sobre Metal) deja la imagen de GLideN64 en negro. Angrylion dibuja
+    // el N64 por software, sin OpenGL, y funciona; necesita el RSP de bajo nivel (cxd4).
+    {"mupen64plus-rdp-plugin", "angrylion"},
+    {"mupen64plus-rsp-plugin", "cxd4"},
+#endif
 };
 
 template <typename F>
@@ -134,7 +140,10 @@ struct NucleoInterno {
     PFNGLCHECKFRAMEBUFFERSTATUSPROC CheckFramebufferStatus;
     void(APIENTRY* ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
     void(APIENTRY* PixelStorei)(GLenum, GLint);
+    const GLubyte*(APIENTRY* GetString)(GLenum);
+    GLenum(APIENTRY* GetError)();
   } gl{};
+  int lecturasGL = 0;  // para el diagnóstico con BIGNEMU_LOG
 
   // El contexto de Big Nemu se pone activo mientras corre el núcleo y después se devuelve el anterior.
   struct ContextoActivo {
@@ -170,7 +179,8 @@ struct NucleoInterno {
     }
     SDL_GLContext antes = SDL_GL_GetCurrentContext();
     SDL_Window* antesW = SDL_GL_GetCurrentWindow();
-    ventanaGL = SDL_CreateWindow("Big Nemu GL", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    ventanaGL = SDL_CreateWindow("Big Nemu GL", 64, 64,
+                                 SDL_WINDOW_OPENGL | (SDL_getenv_unsafe("BIGNEMU_GL_VISIBLE") ? 0 : SDL_WINDOW_HIDDEN));
     if (ventanaGL) contextoGL = SDL_GL_CreateContext(ventanaGL);
     SDL_GL_ResetAttributes();
     if (!contextoGL) {
@@ -181,7 +191,7 @@ struct NucleoInterno {
 #define GLF(x) gl.x = reinterpret_cast<decltype(gl.x)>(SDL_GL_GetProcAddress("gl" #x))
     GLF(GenFramebuffers); GLF(BindFramebuffer); GLF(DeleteFramebuffers); GLF(GenRenderbuffers);
     GLF(BindRenderbuffer); GLF(DeleteRenderbuffers); GLF(RenderbufferStorage); GLF(FramebufferRenderbuffer);
-    GLF(CheckFramebufferStatus); GLF(ReadPixels); GLF(PixelStorei);
+    GLF(CheckFramebufferStatus); GLF(ReadPixels); GLF(PixelStorei); GLF(GetString); GLF(GetError);
 #undef GLF
     bool ok = gl.GenFramebuffers && gl.BindFramebuffer && gl.GenRenderbuffers && gl.RenderbufferStorage &&
               gl.FramebufferRenderbuffer && gl.ReadPixels;
@@ -242,6 +252,21 @@ struct NucleoInterno {
       uint32_t* out = &imagen[(size_t)y * w];
       const uint32_t* in = &lectura[(size_t)origen * w];
       for (unsigned x = 0; x < w; ++x) out[x] = in[x] | 0xFF000000u;  // RGBA en memoria = XBGR8888
+    }
+    // Diagnóstico (solo con BIGNEMU_LOG): qué OpenGL hay y qué se leyó del framebuffer
+    static const bool diag = SDL_getenv_unsafe("BIGNEMU_LOG") != nullptr;
+    if (diag && (lecturasGL++ % 60) == 0) {
+      if (lecturasGL == 1 && gl.GetString)
+        std::fprintf(stderr, "bignemu-gl: version=%s renderer=%s\n", (const char*)gl.GetString(GL_VERSION),
+                     (const char*)gl.GetString(GL_RENDERER));
+      unsigned colores = 0;
+      uint32_t previo = 0;
+      for (size_t i = 0; i < imagen.size() && colores < 50; i += 97)
+        if (i == 0 || imagen[i] != previo) { previo = imagen[i]; ++colores; }
+      std::fprintf(stderr, "bignemu-gl: lectura %d %ux%u fbo=%ux%u estado=%x error=%x centro=%08x cambios=%u\n",
+                   lecturasGL, w, h, fboAncho, fboAlto,
+                   gl.CheckFramebufferStatus ? gl.CheckFramebufferStatus(GL_FRAMEBUFFER) : 0,
+                   gl.GetError ? gl.GetError() : 0, imagen[(size_t)(h / 2) * w + w / 2], colores);
     }
   }
 
@@ -329,6 +354,27 @@ bool RETRO_CALLCONV entorno(unsigned cmd, void* data) {
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
       auto* v = static_cast<retro_variable*>(data);
       if (!v || !v->key) return false;
+      // Para diagnóstico: BIGNEMU_OPC="clave=valor;clave=valor" cambia opciones del núcleo
+      static const std::map<std::string, std::string> extra = [] {
+        std::map<std::string, std::string> m;
+        const char* e = SDL_getenv_unsafe("BIGNEMU_OPC");
+        std::string t = e ? e : "";
+        size_t i = 0;
+        while (i < t.size()) {
+          size_t f = t.find(';', i);
+          if (f == std::string::npos) f = t.size();
+          std::string par = t.substr(i, f - i);
+          size_t igual = par.find('=');
+          if (igual != std::string::npos) m[par.substr(0, igual)] = par.substr(igual + 1);
+          i = f + 1;
+        }
+        return m;
+      }();
+      auto xt = extra.find(v->key);
+      if (xt != extra.end()) {
+        v->value = xt->second.c_str();
+        return true;
+      }
       auto it = kOpciones.find(v->key);
       if (it != kOpciones.end()) {
         v->value = it->second.c_str();
