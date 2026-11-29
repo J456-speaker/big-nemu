@@ -22,6 +22,10 @@ class ListaMusica {
   std::filesystem::path carpeta_;
 };
 
+// Qué canción suena cuando termina "actual": en modo lista, la siguiente (da la vuelta);
+// en modo repetir, la misma. Si "actual" ya no está, la primera.
+std::string cancionAlTerminar(const ListaMusica& lista, const std::string& actual, bool repetir);
+
 // Decodifica un .mp3 completo en memoria y entrega muestras float intercaladas.
 class CancionMp3 {
  public:

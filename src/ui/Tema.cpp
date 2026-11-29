@@ -11,7 +11,8 @@ namespace fs = std::filesystem;
 namespace {
 const char* kImagenes[] = {"logo",        "tarjeta",    "tarjeta-seleccionada",
                            "consola-gba", "consola-gbc", "consola-gb", "consola-nes", "consola-snes", "consola-n64", "pausa",
-                           "icono", "letras"};
+                           "icono", "control-xbox",
+                           "control-playstation", "control-nintendo"};
 const char* kSonidos[] = {"mover", "elegir", "pausa", "volver", "agregado", "error"};
 
 bool leerBytes(const fs::path& p, std::vector<uint8_t>& out) {

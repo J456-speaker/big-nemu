@@ -80,10 +80,49 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       ImGui::Checkbox(T("Suavizar la imagen del juego"), &a.suavizado);
       ImGui::Checkbox(T("Fondo en movimiento"), &a.fondoEnMovimiento);
       ImGui::Spacing();
-      if (BotonAnimado(T("Traer juegos de una versión anterior..."), ImVec2(-1, 0))) e.pedirImportar = true;
-      if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", T("Elige la carpeta de GBUA Emulator (o su carpeta Datos) y se copian tus juegos, "
-                                  "partidas, portadas y canciones. No se borra ni se reemplaza nada."));
+      if (BotonAnimado(T("Traer juegos de una versión anterior..."), ImVec2(-1, 0)))
+        ImGui::OpenPopup("###comoTraer");
+      // Mini guía de cómo recuperar los juegos con sus partidas
+      ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+      ImGui::SetNextWindowSize(ImVec2(520 * dpi, 0));
+      if (ImGui::BeginPopupModal((std::string(T("Recuperar tus juegos y partidas")) + "###comoTraer").c_str(), nullptr,
+                                 ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextUnformatted(T("Big Nemu copia tus juegos, partidas guardadas, estados, portadas y canciones de "
+                                 "GBUA Emulator o de una versión anterior. No borra ni reemplaza nada."));
+        ImGui::Spacing();
+        ImGui::TextUnformatted(T("Cómo hacerlo:"));
+#if defined(__APPLE__)
+        ImGui::TextWrapped("%s", T("Si GBUA Emulator estaba en esta Mac, Big Nemu ya trajo todo solo al abrirse por "
+                                  "primera vez. Solo necesitas esto si tus datos vienen de otra Mac o de una copia."));
+        ImGui::TextWrapped("%s", T("1. Toca «Elegir carpeta...»."));
+        ImGui::TextWrapped("%s", T("2. Busca la carpeta «GBUA Emulator» (en otra Mac está en Biblioteca > Application "
+                                  "Support; en el Finder: Cmd + Mayús + G y escribe ~/Library/Application Support)."));
+        ImGui::TextWrapped("%s", T("3. Elígela y toca «Abrir». Listo."));
+#else
+        ImGui::TextWrapped("%s", T("1. Cierra GBUA Emulator si lo tienes abierto."));
+        ImGui::TextWrapped("%s", T("2. Toca «Elegir carpeta...»."));
+        ImGui::TextWrapped("%s", T("3. Busca la carpeta donde tenías GBUA Emulator (la que tiene GBUAEmulator.exe y la "
+                                  "carpeta Datos). Puedes elegir esa carpeta o la carpeta Datos de adentro."));
+        ImGui::TextWrapped("%s", T("4. Toca «Seleccionar carpeta». Listo."));
+#endif
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+        ImGui::TextUnformatted(T("Si un juego ya está en Big Nemu, se queda la partida de Big Nemu."));
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        float bw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
+        ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+        if (BotonAnimado(T("Elegir carpeta..."), ImVec2(bw, 0))) {
+          e.pedirImportar = true;
+          ImGui::CloseCurrentPopup();
+        }
+        ImGui::PopStyleColor();
+        ImGui::SameLine();
+        if (BotonAnimado(T("Cancelar"), ImVec2(bw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+      }
       ImGui::Spacing();
       ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
       ImGui::TextWrapped("%s", T("Mientras juegas: Esc abre la pausa y mantener la barra espaciadora acelera el juego."));

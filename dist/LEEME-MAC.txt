@@ -1,6 +1,6 @@
 BIG NEMU PARA MAC
 ======================
-Versión 3.0 · Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64
+Versión 3.2 · Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64
 Funciona en Macs con chip Apple (M1, M2, M3, M4...) y en Macs Intel, con macOS 11 o más nuevo.
 
 CÓMO EMPEZAR

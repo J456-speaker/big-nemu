@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 REGISTRO="$PWD/registro-compilacion.txt"
 exec > >(tee "$REGISTRO") 2>&1
 set -e
-echo "== Big Nemu: compilando para Mac (script v3.0) =="
+echo "== Big Nemu: compilando para Mac (script v3.2) =="
 # Lo descargado de internet llega con la marca de "cuarentena" de macOS, que impide
 # ejecutar los scripts de esta carpeta. Se la quitamos solo a esta carpeta.
 xattr -dr com.apple.quarantine "$PWD" 2>/dev/null || true
@@ -41,8 +41,14 @@ echo "Corriendo las pruebas..."
 build-macos/pruebas
 bash scripts/empaquetar-macos.sh
 
-# 4. Dejar la app en Aplicaciones
+# 4. Dejar la app en Aplicaciones (y quitar las versiones viejas con otro nombre y logo;
+#    tus juegos y partidas no se tocan: están en Application Support y se mudan solos)
 APP="build-macos/Big Nemu.app"
+for VIEJA in "GBUA Emulator" "Game Boy Ultra Advance" "Game Boy Ultra Advance Emulator"; do
+  for D in /Applications "$HOME/Applications"; do
+    [ -d "$D/$VIEJA.app" ] && rm -rf "$D/$VIEJA.app" && echo "Se quitó la app vieja: $D/$VIEJA.app"
+  done
+done
 rm -rf "/Applications/Big Nemu.app" 2>/dev/null || true
 if ditto "$APP" "/Applications/Big Nemu.app" 2>/dev/null; then
   DESTINO="/Applications"
@@ -51,6 +57,11 @@ else
   ditto "$APP" "$HOME/Applications/Big Nemu.app"
   DESTINO="$HOME/Applications"
 fi
+# macOS guarda los íconos viejos en memoria: se le avisa que la app cambió
+touch "$DESTINO/Big Nemu.app"
+LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+[ -x "$LSREG" ] && "$LSREG" -f "$DESTINO/Big Nemu.app" >/dev/null 2>&1 || true
+killall Dock 2>/dev/null || true
 echo
 echo "== ¡Listo! =="
 echo "La app quedó en: $DESTINO/Big Nemu.app"

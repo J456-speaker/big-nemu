@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "util.h"
 #include "audio/Musica.h"
+#include "settings/Ajustes.h"
 
 TEST_CASE("música: agregar copia el mp3 a Datos/Musica") {
   CarpetaTemporal t;
@@ -62,4 +63,27 @@ TEST_CASE("música: decodifica todo el mp3") {
 
 TEST_CASE("música: abrir archivo inexistente") {
   CHECK_FALSE(CancionMp3::abrir("/no/existe.mp3"));
+}
+
+TEST_CASE("musica: al terminar, en modo lista sigue la próxima y en modo repetir vuelve a la misma") {
+  CarpetaTemporal t;
+  ListaMusica m(t.ruta);
+  fs::create_directories(t.ruta / "x");
+  for (const char* n : {"a.mp3", "b.mp3"}) {
+    fs::copy_file(romPrueba("tono.mp3"), t.ruta / "x" / n);
+    REQUIRE(m.agregar(t.ruta / "x" / n).ok);
+  }
+  CHECK(cancionAlTerminar(m, "a", false) == "b");
+  CHECK(cancionAlTerminar(m, "b", false) == "a");  // la lista da la vuelta
+  CHECK(cancionAlTerminar(m, "a", true) == "a");
+  CHECK(cancionAlTerminar(m, "borrada", true) == "a");  // si ya no está, la primera
+}
+
+TEST_CASE("ajustes: recuerda si la música repite la canción") {
+  CarpetaTemporal t;
+  Ajustes a = ajustesPredeterminados();
+  CHECK_FALSE(a.musicaRepetir);  // de fábrica: lista de reproducción
+  a.musicaRepetir = true;
+  guardarAjustes(t.ruta, a);
+  CHECK(cargarAjustes(t.ruta).musicaRepetir);
 }

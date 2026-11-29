@@ -1,6 +1,5 @@
 """Logo de Big Nemu a partir de los dibujos de Esteban (fondo blanco):
   arte-original/big-nemu-icono-original.png  -> ícono cuadrado (logo de la barra y del programa)
-  arte-original/big-nemu-letras-original.png -> letras "BIG NEMU" que van al lado del ícono
 El blanco que toca el borde se vuelve transparente (los bordes suaves se conservan).
 Uso: python3 scripts/arte/logo_nuevo.py"""
 import numpy as np
@@ -33,8 +32,7 @@ def sin_fondo(ruta):
     return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
-icono = sin_fondo("arte-original/big-nemu-icono-original.png")
-letras = sin_fondo("arte-original/big-nemu-letras-original.png")
+icono = sin_fondo("arte-original/big-nemu-logo-definitivo.jpg")  # logo definitivo (nov 2026)
 lado = max(icono.size)
 cuadro = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
 cuadro.paste(icono, ((lado - icono.width) // 2, (lado - icono.height) // 2), icono)
@@ -43,6 +41,4 @@ cuadro.resize((256, 256), Image.LANCZOS).save("dist/Tema/icono.png")
 cuadro.resize((256, 256), Image.LANCZOS).save(
     "src/app/icono.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 cuadro.resize((1024, 1024), Image.LANCZOS).save("src/app/icono.icns")
-alto = 120
-letras.resize((round(letras.width * alto / letras.height), alto), Image.LANCZOS).save("dist/Tema/letras.png")
-print("ícono", icono.size, "letras", letras.size)
+print("ícono", icono.size)

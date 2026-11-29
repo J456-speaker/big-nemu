@@ -105,3 +105,9 @@ std::string ListaMusica::siguiente(const std::string& nombre) const {
     if (c[i] == nombre) return c[(i + 1) % c.size()];
   return c[0];
 }
+
+std::string cancionAlTerminar(const ListaMusica& lista, const std::string& actual, bool repetir) {
+  auto c = lista.canciones();
+  if (repetir && std::find(c.begin(), c.end(), actual) != c.end()) return actual;
+  return lista.siguiente(actual);
+}

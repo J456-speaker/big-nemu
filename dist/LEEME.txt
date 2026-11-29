@@ -1,6 +1,6 @@
 BIG NEMU
 =============
-Versión 3.0 · Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64
+Versión 3.2 · Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Nintendo 64
 
 CÓMO EMPEZAR
 1. Descomprime todo el .zip en una carpeta (por ejemplo, Documentos\Big Nemu).

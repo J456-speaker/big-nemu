@@ -117,3 +117,16 @@ const char* nombreTecla(int scancode) {
   const char* n = SDL_GetScancodeName((SDL_Scancode)scancode);
   return (n && *n) ? n : "?";
 }
+
+EstiloControl estiloControl(SDL_GamepadType tipo) {
+  switch (tipo) {
+    case SDL_GAMEPAD_TYPE_XBOX360:
+    case SDL_GAMEPAD_TYPE_XBOXONE: return EstiloControl::Xbox;
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5: return EstiloControl::PlayStation;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return EstiloControl::Nintendo;
+    default: return EstiloControl::Generico;
+  }
+}

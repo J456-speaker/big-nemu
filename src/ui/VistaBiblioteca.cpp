@@ -138,6 +138,10 @@ void menuMusica(InfoMusica& m, AccionBiblioteca& accion, const ColoresTema& c, f
     ImGui::PopStyleColor();
     ImGui::SameLine();
     if (BotonAnimado(T("Siguiente"), ImVec2(b, 0))) accion.tipo = AccionBiblioteca::MusicaSiguiente;
+    // Alterna entre repetir la canción y pasar a la siguiente al terminar
+    if (BotonAnimado(m.repetir ? T("Modo: repetir canción") : T("Modo: lista de reproducción"), ImVec2(ancho, 0)))
+      accion.tipo = AccionBiblioteca::MusicaModo;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Toca para cambiar de modo"));
     ImGui::SetNextItemWidth(ancho);
     if (ImGui::SliderInt("##volmus", &m.volumen, 0, 100, T("Volumen %d%%"))) accion.tipo = AccionBiblioteca::MusicaVolumen;
     ImGui::Spacing();
@@ -245,7 +249,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   ImGui::PopStyleColor();
 
   // ---- Barra superior ----
-  float altoBarra = 56 * dpi;
+  float altoBarra = 76 * dpi;  // alto como para que se lea el texto del logo
   if (SDL_Texture* logo = tema.imagen("logo")) {
     float tw, th;
     SDL_GetTextureSize(logo, &tw, &th);
@@ -268,6 +272,11 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float anchoFondo = anchoPara(T("Fondo"), 80);
   float anchoMusica = anchoPara(T("Música"), 80);
   float anchoIdioma = 52 * dpi;
+#ifdef __ANDROID__
+  float anchoCerrar = 0;  // en el celular las apps se cierran desde el sistema
+#else
+  float anchoCerrar = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+#endif
   bool hayFondos = true;  // el menú "Fondo" siempre está: también sirve para agregar los tuyos
   float anchoBuscar = 240 * dpi;
   float anchoOrden = 122 * dpi;
@@ -276,7 +285,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
   float x = derecha - (anchoBuscar + anchoOrden + anchoConsola + ImGui::GetStyle().ItemSpacing.x + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
                        (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
-                       anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x);
+                       anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x + anchoCerrar);
   // Las letras "BIG NEMU" van al lado del logo; para que quepan, el buscador puede achicarse
   // hasta 140 px. Si ni así caben (ventana muy angosta), no se muestran.
   SDL_Texture* letras = tema.imagen("letras");
@@ -362,6 +371,25 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cambiar idioma"));
   ImGui::SameLine();
   if (BotonAnimado(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
+  if (anchoCerrar > 0) {  // cerrar Big Nemu (útil en pantalla completa, donde no hay barra de Windows)
+    ImGui::SameLine();
+    if (BotonAnimado("X##cerrar", ImVec2(ImGui::GetFrameHeight(), 0))) ImGui::OpenPopup("###confirmarCerrar");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cerrar Big Nemu"));
+  }
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  if (ImGui::BeginPopupModal((std::string(T("Cerrar Big Nemu")) + "###confirmarCerrar").c_str(), nullptr,
+                             ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::TextUnformatted(T("¿Quieres cerrar Big Nemu?"));
+    ImGui::Spacing();
+    if (BotonAnimado(T("Cerrar"), ImVec2(130 * dpi, 0))) {
+      accion.tipo = AccionBiblioteca::CerrarPrograma;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (BotonAnimado(T("Cancelar"), ImVec2(130 * dpi, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+      ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+  }
   ImGui::SetCursorPosY(ImGui::GetStyle().WindowPadding.y + altoBarra + 12 * dpi);
 
   // ---- Dentro de una carpeta: botón para volver y el nombre ----

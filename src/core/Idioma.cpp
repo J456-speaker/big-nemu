@@ -55,6 +55,40 @@ const std::unordered_map<std::string, const char*>& tabla() {
        "Your computer doesn't have OpenGL 3.3, which N64 games need."},
       {"No se pudo iniciar el video para este juego.", "Couldn't start video for this game."},
       {"Todas", "All"},
+      {"Cerrar Big Nemu", "Close Big Nemu"},
+      {"¿Quieres cerrar Big Nemu?", "Do you want to close Big Nemu?"},
+      {"Cerrar", "Close"},
+      {"Recuperar tus juegos y partidas", "Recover your games and saves"},
+      {"Big Nemu copia tus juegos, partidas guardadas, estados, portadas y canciones de "
+       "GBUA Emulator o de una versión anterior. No borra ni reemplaza nada.",
+       "Big Nemu copies your games, saves, save states, covers and songs from GBUA Emulator or an earlier "
+       "version. Nothing is deleted or replaced."},
+      {"Cómo hacerlo:", "How to do it:"},
+      {"Si GBUA Emulator estaba en esta Mac, Big Nemu ya trajo todo solo al abrirse por "
+       "primera vez. Solo necesitas esto si tus datos vienen de otra Mac o de una copia.",
+       "If GBUA Emulator was on this Mac, Big Nemu already brought everything over the first time it opened. "
+       "You only need this if your data comes from another Mac or a backup."},
+      {"1. Toca «Elegir carpeta...».", "1. Click \"Choose folder...\"."},
+      {"2. Busca la carpeta «GBUA Emulator» (en otra Mac está en Biblioteca > Application "
+       "Support; en el Finder: Cmd + Mayús + G y escribe ~/Library/Application Support).",
+       "2. Find the \"GBUA Emulator\" folder (on another Mac it is in Library > Application Support; in Finder: "
+       "Cmd + Shift + G and type ~/Library/Application Support)."},
+      {"3. Elígela y toca «Abrir». Listo.", "3. Select it and click \"Open\". Done."},
+      {"1. Cierra GBUA Emulator si lo tienes abierto.", "1. Close GBUA Emulator if it is open."},
+      {"2. Toca «Elegir carpeta...».", "2. Click \"Choose folder...\"."},
+      {"3. Busca la carpeta donde tenías GBUA Emulator (la que tiene GBUAEmulator.exe y la "
+       "carpeta Datos). Puedes elegir esa carpeta o la carpeta Datos de adentro.",
+       "3. Find the folder where you had GBUA Emulator (the one with GBUAEmulator.exe and the Datos folder). "
+       "You can pick that folder or the Datos folder inside it."},
+      {"4. Toca «Seleccionar carpeta». Listo.", "4. Click \"Select folder\". Done."},
+      {"Si un juego ya está en Big Nemu, se queda la partida de Big Nemu.",
+       "If a game is already in Big Nemu, Big Nemu's save is kept."},
+      {"Elegir carpeta...", "Choose folder..."},
+      {"Modo: repetir canción", "Mode: repeat song"},
+      {"Modo: lista de reproducción", "Mode: playlist"},
+      {"Toca para cambiar de modo", "Click to switch mode"},
+      {"La canción se va a repetir.", "The song will repeat."},
+      {"Al terminar, sigue la próxima canción.", "When it ends, the next song plays."},
       {"El núcleo no pudo abrir este juego.", "The core couldn't open this game."},
       {"Ya hay un juego abierto.", "A game is already open."},
       {"No se pudo preparar el juego en la carpeta temporal.", "Couldn't prepare the game in the temporary folder."},

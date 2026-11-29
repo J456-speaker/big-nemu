@@ -87,3 +87,13 @@ TEST_CASE("controles: el gatillo izquierdo del control es Z en N64") {
   CHECK(std::string(nombreGatillo(kGatilloIzquierdo)) == "LT");
   CHECK(std::string(nombreGatillo(kGatilloDerecho)) == "RT");
 }
+
+TEST_CASE("controles: cada tipo de control tiene su dibujo en el aviso") {
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_XBOX360) == EstiloControl::Xbox);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_XBOXONE) == EstiloControl::Xbox);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_PS4) == EstiloControl::PlayStation);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_PS5) == EstiloControl::PlayStation);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO) == EstiloControl::Nintendo);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_STANDARD) == EstiloControl::Generico);
+  CHECK(estiloControl(SDL_GAMEPAD_TYPE_UNKNOWN) == EstiloControl::Generico);
+}

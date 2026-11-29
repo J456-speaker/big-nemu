@@ -153,6 +153,7 @@ Ajustes cargarAjustes(const fs::path& datos) {
     a.cancion = j.value("cancion", a.cancion);
     a.incluidosAgregados = j.value("incluidosAgregados", a.incluidosAgregados);
     a.musicaIncluida = j.value("musicaIncluida", a.musicaIncluida);
+    a.musicaRepetir = j.value("musicaRepetir", a.musicaRepetir);
     a.idioma = j.value("idioma", a.idioma);
     a.fondoEnMovimiento = j.value("fondoEnMovimiento", a.fondoEnMovimiento);
     for (const auto& n : kNombresBotones) {
@@ -187,6 +188,7 @@ void guardarAjustes(const fs::path& datos, const Ajustes& a) {
   j["cancion"] = a.cancion;
   j["incluidosAgregados"] = a.incluidosAgregados;
   j["musicaIncluida"] = a.musicaIncluida;
+  j["musicaRepetir"] = a.musicaRepetir;
   j["idioma"] = a.idioma;
   j["fondoEnMovimiento"] = a.fondoEnMovimiento;
   j["teclas"] = a.teclas;

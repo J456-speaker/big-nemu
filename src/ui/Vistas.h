@@ -14,7 +14,7 @@
 struct AccionBiblioteca {
   enum Tipo {
     Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo, AgregarFondo, QuitarFondo, MovimientoFondo,
-    JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen,
+    JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen, MusicaModo, CerrarPrograma,
     CrearCarpeta, RenombrarCarpeta, BorrarCarpeta, MoverACarpeta
   } tipo = Nada;
   std::string id;
@@ -50,6 +50,7 @@ struct InfoMusica {
   std::string actual;
   bool sonando = false;
   int volumen = 60;  // el menú puede cambiarlo (acción MusicaVolumen)
+  bool repetir = false;  // true: repite la canción; false: lista de reproducción
 };
 
 // ---- Controles táctiles (celular) ----
@@ -58,6 +59,16 @@ void dibujarCapaTactil(const std::vector<BotonTactil>& botones, uint32_t apretad
                        Tema& tema);
 
 void dibujarAviso(const EstadoVistaBiblioteca& e, Tema& tema);
+
+// Aviso de control conectado/desconectado, arriba a la derecha con el dibujo del control.
+#include "input/Controles.h"
+struct AvisoControl {
+  std::string texto;
+  EstiloControl estilo = EstiloControl::Generico;
+  bool conectado = true;
+  double desde = -100;
+};
+void dibujarAvisoControl(const AvisoControl& a, Tema& tema);
 AccionBiblioteca dibujarBiblioteca(const Biblioteca& b, EstadoVistaBiblioteca& e, Tema& tema, InfoMusica& musica);
 
 // ---- Pausa ----

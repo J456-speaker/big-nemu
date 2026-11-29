@@ -38,6 +38,8 @@ file(GLOB_RECURSE UI_SRC CONFIGURE_DEPENDS src/ui/*.cpp src/app/*.cpp)
 set(RECURSOS "")
 if(WIN32 AND EXISTS ${CMAKE_SOURCE_DIR}/src/app/emulador.rc)
   set(RECURSOS src/app/emulador.rc)
+  # el ícono va dentro del .exe: si cambia icono.ico hay que volver a compilar el recurso
+  set_source_files_properties(src/app/emulador.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/src/app/icono.ico)
 endif()
 if(ANDROID)
   add_library(Emulador SHARED src/main.cpp ${UI_SRC})

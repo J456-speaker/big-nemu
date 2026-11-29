@@ -130,6 +130,7 @@ class App {
   void actualizarTexturaJuego();
   Juego juego_;
   std::vector<SDL_Gamepad*> controles_;
+  AvisoControl avisoControl_;
   // Controles táctiles: dedos apoyados (en coordenadas de ImGui) y si se muestran
   std::map<SDL_FingerID, std::pair<float, float>> dedos_;
   bool tactil_ = false;  // en Android, mientras no haya un control conectado
@@ -144,6 +145,7 @@ class App {
   int juegoAncho_ = 0, juegoAlto_ = 0;
   std::vector<fs::path> pendientesFondo_;
   std::vector<fs::path> pendientesImportar_;
+  std::string carpetaInicialImportar_;
   void abrirDialogoImportar();
   void importarAnteriores(const fs::path& carpeta);
   void dibujarPanelJuego(float desplazamiento);
@@ -488,7 +490,7 @@ void App::actualizarMusica() {
     size_t maxCuadros = bufMusica_.size() / (size_t)cancion_->canales();
     size_t n = cancion_->leer(bufMusica_.data(), maxCuadros);
     if (n == 0) {  // terminó: pasa a la siguiente (o repite si es la única)
-      reproducir(musica_->siguiente(cancionActual_));
+      reproducir(cancionAlTerminar(*musica_, cancionActual_, ajustes_.musicaRepetir));
       if (!cancion_) return;
       bytesPorSeg = cancion_->frecuencia() * cancion_->canales() * (int)sizeof(float);
       continue;
@@ -555,6 +557,10 @@ void App::abrirDialogoFondo() {
 
 void App::abrirDialogoImportar() {
   if (dialogoAbierto_) return;
+#ifdef __APPLE__
+  // En Mac, GBUA guardaba todo en ~/Library/Application Support: el diálogo abre ahí
+  if (const char* home = SDL_getenv_unsafe("HOME")) carpetaInicialImportar_ = std::string(home) + "/Library/Application Support";
+#endif
   dialogoAbierto_ = true;
   SDL_ShowOpenFolderDialog(
       [](void* yo, const char* const* lista, int) {
@@ -563,7 +569,7 @@ void App::abrirDialogoImportar() {
         app->dialogoAbierto_ = false;
         if (lista && *lista) app->pendientesImportar_.push_back(fs::u8path(*lista));
       },
-      this, ventana_, nullptr, false);
+      this, ventana_, carpetaInicialImportar_.empty() ? nullptr : carpetaInicialImportar_.c_str(), false);
 }
 
 void App::importarAnteriores(const fs::path& carpeta) {
@@ -881,7 +887,9 @@ void App::dibujarPanelJuego(float desp) {
 
 void App::avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido) {
   const char* nombre = SDL_GetGamepadName(g);
-  vistaBib_.avisar(Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control"))), ImGui::GetTime());
+  avisoControl_ = {Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control"))),
+                   estiloControl(SDL_GetGamepadType(g)), std::string(prefijo).find("desconectado") == std::string::npos,
+                   ImGui::GetTime()};
   tema_.sonar(sonido);
 }
 
@@ -917,6 +925,7 @@ void App::dibujar() {
       InfoMusica info;
       info.canciones = musica_->canciones();
       info.actual = cancionActual_;
+      info.repetir = ajustes_.musicaRepetir;
       info.sonando = ajustes_.musicaActiva && cancion_;
       info.volumen = ajustes_.volumenMusica;
       AccionBiblioteca a = dibujarBiblioteca(*bib_, vistaBib_, tema_, info);
@@ -926,6 +935,13 @@ void App::dibujar() {
           ajustes_.musicaActiva = !(ajustes_.musicaActiva && cancion_);
           if (ajustes_.musicaActiva && !cancion_) reproducir(musica_->siguiente(cancionActual_));
           guardarAjustes(datos_, ajustes_);
+          break;
+        case AccionBiblioteca::MusicaModo:
+          ajustes_.musicaRepetir = !ajustes_.musicaRepetir;
+          guardarAjustes(datos_, ajustes_);
+          vistaBib_.avisar(ajustes_.musicaRepetir ? T("La canción se va a repetir.")
+                                                  : T("Al terminar, sigue la próxima canción."),
+                           ImGui::GetTime());
           break;
         case AccionBiblioteca::MusicaSiguiente: reproducir(musica_->siguiente(cancionActual_)); break;
         case AccionBiblioteca::MusicaElegir:
@@ -950,6 +966,7 @@ void App::dibujar() {
       if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
       else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
+      else if (a.tipo == AccionBiblioteca::CerrarPrograma) corriendo_ = false;  // al salir se guarda todo
       else if (a.tipo == AccionBiblioteca::JuegosGratis) {
         SDL_OpenURL("https://hh.gbdev.io/");
         vistaBib_.avisar(T("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí."),
@@ -1053,6 +1070,7 @@ void App::dibujar() {
         InfoMusica info;
         info.canciones = musica_->canciones();
         info.actual = cancionActual_;
+        info.repetir = ajustes_.musicaRepetir;
         dibujarBiblioteca(*bib_, vistaBib_, tema_, info);
       }
       break;
@@ -1069,6 +1087,7 @@ void App::dibujar() {
                       posPausaTactil(), radioPausaTactil(), tema_);
   }
   dibujarAviso(vistaBib_, tema_);
+  dibujarAvisoControl(avisoControl_, tema_);
   ImGui::Render();
   SDL_SetRenderScale(render_, io.DisplayFramebufferScale.x, io.DisplayFramebufferScale.y);
   ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), render_);
