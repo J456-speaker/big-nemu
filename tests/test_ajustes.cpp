@@ -81,3 +81,19 @@ TEST_CASE("ajustes: fondo en movimiento") {
   guardarAjustes(t.ruta, a);
   CHECK_FALSE(cargarAjustes(t.ruta).fondoEnMovimiento);
 }
+
+TEST_CASE("ajustes: recuerda los sonidos y los colores propios") {
+  CarpetaTemporal t;
+  Ajustes a = ajustesPredeterminados();
+  CHECK(a.sonidos.empty());  // de fábrica: Clásico
+  CHECK(a.colorMarcos == 0);
+  CHECK(a.colorMenus == 0);
+  a.sonidos = "Burbujas";
+  a.colorMarcos = 0x33CC99FFu;
+  a.colorMenus = 0x102040FFu;
+  guardarAjustes(t.ruta, a);
+  Ajustes b = cargarAjustes(t.ruta);
+  CHECK(b.sonidos == "Burbujas");
+  CHECK(b.colorMarcos == 0x33CC99FFu);
+  CHECK(b.colorMenus == 0x102040FFu);
+}

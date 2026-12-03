@@ -97,3 +97,44 @@ TEST_CASE("controles: cada tipo de control tiene su dibujo en el aviso") {
   CHECK(estiloControl(SDL_GAMEPAD_TYPE_STANDARD) == EstiloControl::Generico);
   CHECK(estiloControl(SDL_GAMEPAD_TYPE_UNKNOWN) == EstiloControl::Generico);
 }
+
+TEST_CASE("multijugador: cuántos jugadores tiene cada consola") {
+  CHECK(maxJugadores(Consola::GB) == 1);
+  CHECK(maxJugadores(Consola::GBC) == 1);
+  CHECK(maxJugadores(Consola::GBA) == 1);
+  CHECK(maxJugadores(Consola::NES) == 2);
+  CHECK(maxJugadores(Consola::SNES) == 2);
+  CHECK(maxJugadores(Consola::N64) == 4);
+}
+
+TEST_CASE("multijugador: cada control es un jugador, en el orden en que se conectaron") {
+  auto* a = reinterpret_cast<SDL_Gamepad*>(0x10);
+  auto* b = reinterpret_cast<SDL_Gamepad*>(0x20);
+  auto* c = reinterpret_cast<SDL_Gamepad*>(0x30);
+  // N64: hasta 4 jugadores, uno por control
+  auto n64 = repartirControles(Consola::N64, {a, b, c});
+  REQUIRE(n64.size() == 4);
+  CHECK(n64[0] == std::vector<SDL_Gamepad*>{a});
+  CHECK(n64[1] == std::vector<SDL_Gamepad*>{b});
+  CHECK(n64[2] == std::vector<SDL_Gamepad*>{c});
+  CHECK(n64[3].empty());
+  // NES: 2 jugadores; un tercer control también maneja al jugador 1
+  auto nes = repartirControles(Consola::NES, {a, b, c});
+  REQUIRE(nes.size() == 2);
+  CHECK(nes[0] == std::vector<SDL_Gamepad*>{a, c});
+  CHECK(nes[1] == std::vector<SDL_Gamepad*>{b});
+  // Game Boy: un solo jugador, todos los controles lo manejan (como antes)
+  auto gb = repartirControles(Consola::GBA, {a, b});
+  REQUIRE(gb.size() == 1);
+  CHECK(gb[0] == std::vector<SDL_Gamepad*>{a, b});
+  // Sin controles: el jugador 1 existe igual (teclado y táctil)
+  CHECK(repartirControles(Consola::SNES, {}).size() == 2);
+}
+
+TEST_CASE("multijugador: número de jugador de un control") {
+  auto* a = reinterpret_cast<SDL_Gamepad*>(0x10);
+  auto* b = reinterpret_cast<SDL_Gamepad*>(0x20);
+  CHECK(jugadorDeControl({a, b}, a) == 1);
+  CHECK(jugadorDeControl({a, b}, b) == 2);
+  CHECK(jugadorDeControl({a}, b) == 0);  // no está
+}

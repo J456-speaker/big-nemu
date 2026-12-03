@@ -35,6 +35,17 @@ class Tema {
   void dibujarFondo(ImDrawList* dl, ImVec2 a, ImVec2 b) const;
   const ConfigTema& config() const { return config_; }
   void sonar(const std::string& nombre);
+  // Paquetes de efectos de sonido: "" = los del tema (Clásico), una carpeta de Tema/Sonidos,
+  // o kMisSonidos = los .wav de Datos/Sonidos (lo que falte sale del Clásico).
+  static constexpr const char* kMisSonidos = "*mios";
+  std::vector<std::string> paquetesSonido() const;
+  void elegirSonidos(const std::string& paquete, const std::filesystem::path& carpetaMios);
+  const std::string& paqueteSonido() const { return paquete_; }
+  // Colores propios (0xRRGGBBAA; 0 = los del tema) para los marcos de las tarjetas y carpetas
+  // y para el fondo de los mini menús.
+  void fijarColoresPropios(uint32_t marcos, uint32_t menus) { colorMarcos_ = marcos; colorMenus_ = menus; }
+  uint32_t colorMarcos() const { return colorMarcos_; }
+  uint32_t colorMenus() const { return colorMenus_; }
   void volumenSonidos(float v) { volumen_ = v; }
   float escalaDpi() const { return dpi_; }
   // Portadas de juegos (PNG/JPG), cargadas la primera vez que se piden.
@@ -58,6 +69,9 @@ class Tema {
   int msTotal_ = 0;
   bool movimiento_ = true;
   std::map<std::string, Sonido> sonidos_;
+  std::string paquete_;
+  uint32_t colorMarcos_ = 0, colorMenus_ = 0;
+  void cargarSonidos(const std::filesystem::path& carpeta, bool soloFaltantes);
   SDL_AudioStream* streamSonido_ = nullptr;
   SDL_AudioSpec specStream_{};
   float volumen_ = 1.0f;

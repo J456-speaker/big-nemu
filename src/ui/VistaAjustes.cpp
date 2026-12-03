@@ -176,6 +176,111 @@ bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema) {
       if (BotonAnimado(T("Restaurar predeterminados"))) restaurarControles(a, grupo);
       ImGui::EndTabItem();
     }
+    if (ImGui::BeginTabItem(T("Personalizar"), nullptr,
+                            std::exchange(e.abrirPersonalizar, false) ? ImGuiTabItemFlags_SetSelected : 0)) {
+      ImGui::BeginChild("##personalizar", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 12 * dpi)));
+      ImGui::Spacing();
+      ImGui::TextUnformatted(T("Efectos de sonido"));
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      ImGui::TextWrapped("%s", T("Los sonidos que hace Big Nemu al moverte por los menús."));
+      ImGui::PopStyleColor();
+      {
+        float x0 = ImGui::GetCursorScreenPos().x, ancho = ImGui::GetContentRegionAvail().x;
+        bool primero = true;
+        for (const std::string& p : tema.paquetesSonido()) {
+#ifdef __ANDROID__
+          if (p == Tema::kMisSonidos) continue;  // en el celular no hay carpeta a mano
+#endif
+          const char* nombre = p.empty() ? T("Clásico") : p == Tema::kMisSonidos ? T("Mis sonidos") : T(p.c_str());
+          float bw = ImGui::CalcTextSize(nombre).x + ImGui::GetStyle().FramePadding.x * 2;
+          if (!primero) {
+            ImGui::SameLine();
+            if (ImGui::GetCursorScreenPos().x + bw > x0 + ancho) ImGui::NewLine();
+          }
+          primero = false;
+          bool sel = a.sonidos == p;
+          if (sel) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+          ImGui::PushID(p.c_str());
+          if (BotonAnimado(nombre)) a.sonidos = p;
+          ImGui::PopID();
+          if (sel) ImGui::PopStyleColor();
+        }
+      }
+#ifndef __ANDROID__
+      if (a.sonidos == Tema::kMisSonidos) {
+        ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+        ImGui::TextWrapped("%s", T("Pon tus propios archivos .wav en la carpeta Sonidos con estos nombres: mover, "
+                                  "elegir, pausa, volver, agregado y error. Los que falten suenan como el Clásico."));
+        ImGui::PopStyleColor();
+        if (BotonAnimado(T("Abrir carpeta de mis sonidos"))) e.pedirMisSonidos = true;
+      }
+#endif
+      ImGui::Spacing();
+      ImGui::Separator();
+      ImGui::Spacing();
+      ImGui::TextUnformatted(T("Colores"));
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      ImGui::TextWrapped("%s", T("Elige el color de los marcos de los juegos y carpetas, y el de los mini menús."));
+      ImGui::PopStyleColor();
+      // El color que se ve ahora (el propio o el del tema)
+      auto actual = [&](int cual) -> uint32_t {
+        if (cual == 0) return a.colorMarcos ? a.colorMarcos : c.acento;
+        return a.colorMenus ? a.colorMenus : (c.panel | 0xFF);
+      };
+      const char* nombres[2] = {T("Marcos"), T("Mini menús")};
+      float sw = ImGui::GetFrameHeight() * 0.6f;
+      bool abrirColores = false;
+      for (int k = 0; k < 2; ++k) {
+        if (k) ImGui::SameLine();
+        ImGui::PushID(k);
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        float bw = ImGui::CalcTextSize(nombres[k]).x + sw + ImGui::GetStyle().FramePadding.x * 3;
+        if (BotonAnimado("##color", ImVec2(bw, 0))) {
+          e.colorEditando = k;
+          abrirColores = true;
+        }
+        float fh = ImGui::GetFrameHeight();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImVec2 sa(p.x + ImGui::GetStyle().FramePadding.x, p.y + (fh - sw) / 2);
+        dl->AddRectFilled(sa, ImVec2(sa.x + sw, sa.y + sw), colorIm(actual(k)), 4 * dpi);
+        dl->AddRect(sa, ImVec2(sa.x + sw, sa.y + sw), IM_COL32(255, 255, 255, 90), 4 * dpi);
+        dl->AddText(ImVec2(sa.x + sw + ImGui::GetStyle().FramePadding.x, p.y + ImGui::GetStyle().FramePadding.y),
+                    colorIm(c.texto), nombres[k]);
+        ImGui::PopID();
+      }
+      if (abrirColores) ImGui::OpenPopup("###colores");  // fuera del PushID, para que coincida con BeginPopup
+      // Mini menú con la rueda de colores
+      ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+      if (ImGui::BeginPopup("###colores")) {
+        for (int k = 0; k < 2; ++k) {
+          if (k) ImGui::SameLine();
+          bool sel = e.colorEditando == k;
+          if (sel) ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+          if (BotonAnimado(nombres[k], ImVec2(130 * dpi, 0))) e.colorEditando = k;
+          if (sel) ImGui::PopStyleColor();
+        }
+        uint32_t v = actual(e.colorEditando);
+        float rgb[3] = {((v >> 24) & 0xFF) / 255.f, ((v >> 16) & 0xFF) / 255.f, ((v >> 8) & 0xFF) / 255.f};
+        ImGui::SetNextItemWidth(270 * dpi);
+        if (ImGui::ColorPicker3("##rueda", rgb,
+                                ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoInputs |
+                                    ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_NoLabel)) {
+          uint32_t nuevo = ((uint32_t)(rgb[0] * 255 + 0.5f) << 24) | ((uint32_t)(rgb[1] * 255 + 0.5f) << 16) |
+                           ((uint32_t)(rgb[2] * 255 + 0.5f) << 8) | 0xFF;
+          (e.colorEditando == 0 ? a.colorMarcos : a.colorMenus) = nuevo;
+        }
+        float bw = (270 * dpi - ImGui::GetStyle().ItemSpacing.x) / 2;
+        if (BotonAnimado(T("Restaurar"), ImVec2(bw, 0))) (e.colorEditando == 0 ? a.colorMarcos : a.colorMenus) = 0;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Vuelve al color del tema"));
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+        if (BotonAnimado(T("Listo"), ImVec2(bw, 0))) ImGui::CloseCurrentPopup();
+        ImGui::PopStyleColor();
+        ImGui::EndPopup();
+      }
+      ImGui::EndChild();
+      ImGui::EndTabItem();
+    }
     if (ImGui::BeginTabItem(T("Acerca de"), nullptr, std::exchange(e.abrirAcercaDe, false) ? ImGuiTabItemFlags_SetSelected : 0)) {
       // Área con desplazamiento para que nada quede detrás del botón T("Listo")
       ImGui::BeginChild("##acerca", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 12 * dpi)));

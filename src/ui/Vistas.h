@@ -15,13 +15,18 @@ struct AccionBiblioteca {
   enum Tipo {
     Nada, Jugar, Agregar, Eliminar, AbrirAjustes, ElegirFondo, AgregarFondo, QuitarFondo, MovimientoFondo,
     JuegosGratis, CambiarIdioma, PonerPortada, QuitarPortada, AgregarMusica, MusicaPausar, MusicaSiguiente, MusicaElegir, MusicaQuitar, MusicaVolumen, MusicaModo, CerrarPrograma,
-    CrearCarpeta, RenombrarCarpeta, BorrarCarpeta, MoverACarpeta
+    CrearCarpeta, RenombrarCarpeta, BorrarCarpeta, MoverACarpeta, GuardarPerfil, BorrarPerfil
   } tipo = Nada;
   std::string id;
   std::string texto;  // carpetas: nombre nuevo o carpeta de destino
+  Perfil perfil;      // GuardarPerfil: el perfil editado
 };
 
 struct EstadoVistaBiblioteca {
+  Perfil perfil;                  // el perfil actual (lo pone App)
+  Perfil borradorPerfil;          // lo que se está editando en el mini menú
+  char nombrePerfil[96] = "";
+  bool abrirPerfil = false;       // para las capturas de prueba
   char filtro[128] = "";
   Orden orden = Orden::Recientes;
   int consola = 0;  // filtro: 0 = todas, 1 GB, 2 GBC, 3 GBA, 4 NES, 5 SNES
@@ -86,7 +91,10 @@ struct EstadoVistaAjustes {
   bool pedirImportar = false;
   std::vector<std::pair<Consola, InfoNucleo>> nucleos;  // núcleos encontrados, para "Acerca de"
   bool abrirAcercaDe = false;
-  bool abrirControles = false;   // para las capturas de prueba    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
+  bool abrirControles = false;
+  bool abrirPersonalizar = false;   // para las capturas de prueba
+  bool pedirMisSonidos = false;     // la persona tocó "Abrir carpeta de mis sonidos"
+  int colorEditando = 0;            // 0 = marcos, 1 = mini menús   // para las capturas de prueba    // para las capturas de prueba    // la persona tocó "Traer juegos de una versión anterior"
 };
 // Devuelve true cuando la persona cierra la ventana de ajustes.
 bool dibujarAjustes(Ajustes& a, EstadoVistaAjustes& e, Tema& tema);

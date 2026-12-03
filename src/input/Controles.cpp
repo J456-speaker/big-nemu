@@ -130,3 +130,24 @@ EstiloControl estiloControl(SDL_GamepadType tipo) {
     default: return EstiloControl::Generico;
   }
 }
+
+int maxJugadores(Consola c) {
+  switch (c) {
+    case Consola::NES:
+    case Consola::SNES: return 2;
+    case Consola::N64: return 4;
+    default: return 1;
+  }
+}
+
+std::vector<std::vector<SDL_Gamepad*>> repartirControles(Consola c, const std::vector<SDL_Gamepad*>& controles) {
+  std::vector<std::vector<SDL_Gamepad*>> r(maxJugadores(c));
+  for (size_t i = 0; i < controles.size(); ++i) r[i < r.size() ? i : 0].push_back(controles[i]);
+  return r;
+}
+
+int jugadorDeControl(const std::vector<SDL_Gamepad*>& controles, SDL_Gamepad* g) {
+  for (size_t i = 0; i < controles.size(); ++i)
+    if (controles[i] == g) return (int)i + 1;
+  return 0;
+}

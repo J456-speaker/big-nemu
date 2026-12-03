@@ -224,3 +224,24 @@ TEST_CASE("nucleo: en Android el núcleo se busca por nombre de librería del AP
   CHECK(std::string(nombreLibreriaAndroid(Consola::NES)) == "libfceumm_libretro.so");
   CHECK(std::string(nombreLibreriaAndroid(Consola::SNES)) == "libsnes9x_libretro.so");
 }
+
+TEST_CASE("nucleo: multijugador, el jugador 2 tiene sus propios botones y ejes") {
+  CarpetaTemporal t;
+  auto e = abrirPrueba("nestest.nes", t.ruta / "n.sav");
+  e->fijarBotonesJugador(1, 0x5);
+  e->fijarEjes(2, 100, -200, 0, 0);
+  for (int i = 0; i < 10; ++i) e->ejecutarCuadro(0x1);
+  CHECK(e->botonesJugador(0) == 0x1);
+  CHECK(e->botonesJugador(1) == 0x5);
+  CHECK(e->eje(0, 0, 2) == 100);
+  CHECK(e->eje(0, 1, 2) == -200);
+  CHECK(e->eje(0, 0) == 0);  // el jugador 1 no se mezcla
+  CHECK(e->consultasJugador(1) > 0);  // el núcleo de NES pregunta por el control 2
+}
+
+TEST_CASE("nucleo: multijugador, el núcleo de SNES pregunta por el control 2") {
+  CarpetaTemporal t;
+  auto e = abrirPrueba("HelloWorld.sfc", t.ruta / "s.srm");
+  for (int i = 0; i < 10; ++i) e->ejecutarCuadro(0);
+  CHECK(e->consultasJugador(1) > 0);
+}

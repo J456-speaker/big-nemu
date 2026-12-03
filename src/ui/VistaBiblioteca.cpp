@@ -1,6 +1,9 @@
 #include <algorithm>
+#include <cstdio>
+#include <utility>
 #include <cmath>
 
+#include "ui/Avatar.h"
 #include "ui/BotonAnimado.h"
 #include "ui/Vistas.h"
 
@@ -63,18 +66,28 @@ void textoEnCaja(ImDrawList* dl, const char* t, ImVec2 a, float ancho, int maxLi
   }
 }
 
+// Color propio de los marcos: el borde con ese color y el cuerpo oscurecido.
+ImU32 tonoMarco(uint32_t rgba, float luz, float alfa = 1.f) {
+  float r = ((rgba >> 24) & 0xFF) * luz, g = ((rgba >> 16) & 0xFF) * luz, b = ((rgba >> 8) & 0xFF) * luz;
+  return IM_COL32((int)std::min(255.f, r), (int)std::min(255.f, g), (int)std::min(255.f, b), (int)(alfa * 255));
+}
+
 void dibujarTarjeta(ImDrawList* dl, const Juego& j, ImVec2 a, ImVec2 b, bool seleccionada, Tema& tema, float dpi,
                     SDL_Texture* portada, float sello) {
   const ColoresTema& c = tema.config().colores;
   SDL_Texture* marco = tema.imagen(seleccionada ? "tarjeta-seleccionada" : "tarjeta");
   if (!marco && seleccionada) marco = tema.imagen("tarjeta");
   float r = 14 * dpi;
-  if (marco) {
+  if (uint32_t m = tema.colorMarcos()) {
+    dl->AddRectFilled(a, b, tonoMarco(m, seleccionada ? 0.32f : 0.2f, 0.94f), r);
+    if (seleccionada) dl->AddRect(a, b, tonoMarco(m, 1.0f, 0.35f), r + 3 * dpi, 0, 8 * dpi);  // brillo
+    dl->AddRect(a, b, tonoMarco(m, seleccionada ? 1.25f : 0.85f), r, 0, (seleccionada ? 3.f : 1.5f) * dpi);
+  } else if (marco) {
     dibujarCubriendo(dl, marco, a, b);
   } else {
     dl->AddRectFilled(a, b, colorIm(seleccionada ? c.botonEncima : c.boton), r);
   }
-  if (seleccionada && !tema.imagen("tarjeta-seleccionada"))
+  if (seleccionada && !tema.colorMarcos() && !tema.imagen("tarjeta-seleccionada"))
     dl->AddRect(a, b, colorIm(c.acento), r, 0, 3 * dpi);
 
   float pad = 12 * dpi;
@@ -184,8 +197,9 @@ void dibujarCarpeta(ImDrawList* dl, ImVec2 a, ImVec2 b, bool nueva, const std::s
     dl->AddLine(ImVec2(m.x - l, m.y), ImVec2(m.x + l, m.y), col, 4 * dpi);
     dl->AddLine(ImVec2(m.x, m.y - l), ImVec2(m.x, m.y + l), col, 4 * dpi);
   } else {
-    ImU32 cuerpo = colorIm(sel ? c.botonEncima : c.boton);
-    ImU32 borde = colorIm(c.acento);
+    uint32_t mc = tema.colorMarcos();
+    ImU32 cuerpo = mc ? tonoMarco(mc, sel ? 0.32f : 0.2f, 0.94f) : colorIm(sel ? c.botonEncima : c.boton);
+    ImU32 borde = mc ? tonoMarco(mc, sel ? 1.25f : 0.95f) : colorIm(c.acento);
     // pestaña
     ImVec2 pa(ia.x, ia.y - 9 * dpi), pb(ia.x + w * 0.38f, ia.y + 6 * dpi);
     dl->AddRectFilled(pa, pb, cuerpo, 6 * dpi, ImDrawFlags_RoundCornersTop);
@@ -272,6 +286,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float anchoFondo = anchoPara(T("Fondo"), 80);
   float anchoMusica = anchoPara(T("Música"), 80);
   float anchoIdioma = 52 * dpi;
+  float anchoPerfil = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
 #ifdef __ANDROID__
   float anchoCerrar = 0;  // en el celular las apps se cierran desde el sistema
 #else
@@ -285,7 +300,7 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
   float y = ImGui::GetStyle().WindowPadding.y + (altoBarra - ImGui::GetFrameHeight()) / 2;
   float x = derecha - (anchoBuscar + anchoOrden + anchoConsola + ImGui::GetStyle().ItemSpacing.x + anchoBotones + anchoAjustes + 3 * ImGui::GetStyle().ItemSpacing.x +
                        (hayFondos ? anchoFondo + ImGui::GetStyle().ItemSpacing.x : 0) + anchoMusica +
-                       anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x + anchoCerrar);
+                       anchoIdioma + 2 * ImGui::GetStyle().ItemSpacing.x + anchoCerrar + anchoPerfil);
   // Las letras "BIG NEMU" van al lado del logo; para que quepan, el buscador puede achicarse
   // hasta 140 px. Si ni así caben (ventana muy angosta), no se muestran.
   SDL_Texture* letras = tema.imagen("letras");
@@ -370,7 +385,114 @@ AccionBiblioteca dibujarBiblioteca(const Biblioteca& bib, EstadoVistaBiblioteca&
     accion.tipo = AccionBiblioteca::CambiarIdioma;
   if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Cambiar idioma"));
   ImGui::SameLine();
+  // Perfil local: círculo con el avatar, abre su mini menú
+  {
+    float fh = ImGui::GetFrameHeight();
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    bool abrir = ImGui::InvisibleButton("##perfil", ImVec2(fh, fh)) || std::exchange(e.abrirPerfil, false);
+    bool encima = ImGui::IsItemHovered();
+    if (encima)
+      ImGui::SetTooltip("%s", e.perfil.creado() ? (std::string(T("Hola, ")) + e.perfil.nombre).c_str()
+                                                 : T("Crear mi perfil de Big Nemu"));
+    float rad = fh / 2 * (encima ? 1.0f : 0.92f);
+    dibujarAvatar(ImGui::GetWindowDrawList(), ImVec2(p.x + fh / 2, p.y + fh / 2), rad,
+                  e.perfil.creado() ? e.perfil.avatar : -1, e.perfil.color, e.perfil.nombre);
+    if (abrir) {
+      e.borradorPerfil = e.perfil;
+      if (!e.borradorPerfil.creado()) e.borradorPerfil.color = c.acento;
+      std::snprintf(e.nombrePerfil, sizeof(e.nombrePerfil), "%s", e.perfil.nombre.c_str());
+      ImGui::OpenPopup("###perfil");
+    }
+    ImGui::SameLine();
+  }
   if (BotonAnimado(T("Ajustes"), ImVec2(anchoAjustes, 0))) accion.tipo = AccionBiblioteca::AbrirAjustes;
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  if (ImGui::BeginPopup("###perfil")) {
+    Perfil& b = e.borradorPerfil;
+    float ancho = 340 * dpi;
+    ImGui::PushFont(nullptr, ImGui::GetFontSize() * 1.25f);
+    ImGui::TextUnformatted(e.perfil.creado() ? T("Mi perfil") : T("Crea tu perfil"));
+    ImGui::PopFont();
+    // vista previa grande
+    {
+      float rg = 40 * dpi;
+      ImVec2 p = ImGui::GetCursorScreenPos();
+      ImGui::Dummy(ImVec2(ancho, rg * 2 + 6 * dpi));
+      dibujarAvatar(ImGui::GetWindowDrawList(), ImVec2(p.x + ancho / 2, p.y + rg + 3 * dpi), rg, b.avatar, b.color,
+                    e.nombrePerfil);
+    }
+    ImGui::TextUnformatted(T("Nombre"));
+    ImGui::SetNextItemWidth(ancho);
+    ImGui::InputTextWithHint("##nombrePerfil", T("¿Cómo te llamas?"), e.nombrePerfil, sizeof(e.nombrePerfil));
+    ImGui::TextUnformatted(T("Avatar"));
+    {
+      float rr = 17 * dpi, paso = rr * 2 + 8 * dpi;
+      ImVec2 p0 = ImGui::GetCursorScreenPos();
+      for (int k = 0; k < kAvatares; ++k) {
+        ImVec2 cc(p0.x + rr + k * paso, p0.y + rr + 3 * dpi);
+        ImGui::SetCursorScreenPos(ImVec2(cc.x - rr, cc.y - rr));
+        ImGui::PushID(k);
+        if (ImGui::InvisibleButton("##av", ImVec2(rr * 2, rr * 2))) b.avatar = k;
+        ImGui::PopID();
+        dibujarAvatar(ImGui::GetWindowDrawList(), cc, rr, k, b.color, e.nombrePerfil);
+        if (b.avatar == k)
+          ImGui::GetWindowDrawList()->AddCircle(cc, rr + 3 * dpi, colorIm(c.acento), 40, 2.5f * dpi);
+      }
+      ImGui::SetCursorScreenPos(ImVec2(p0.x, p0.y + rr * 2 + 10 * dpi));
+      ImGui::Dummy(ImVec2(1, 1));
+    }
+    ImGui::TextUnformatted(T("Color"));
+    ImGui::SameLine();
+    {
+      float rgb[3] = {((b.color >> 24) & 0xFF) / 255.f, ((b.color >> 16) & 0xFF) / 255.f, ((b.color >> 8) & 0xFF) / 255.f};
+      if (ImGui::ColorButton("##colorPerfil", ImVec4(rgb[0], rgb[1], rgb[2], 1), ImGuiColorEditFlags_NoTooltip,
+                             ImVec2(ImGui::GetFrameHeight() * 1.6f, ImGui::GetFrameHeight())))
+        ImGui::OpenPopup("##ruedaPerfil");
+      if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Toca para abrir la rueda de colores"));
+      if (ImGui::BeginPopup("##ruedaPerfil")) {  // la misma rueda de Personalizar
+        ImGui::SetNextItemWidth(240 * dpi);
+        if (ImGui::ColorPicker3("##rueda", rgb,
+                                ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoInputs |
+                                    ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_NoLabel))
+          b.color = ((uint32_t)(rgb[0] * 255 + 0.5f) << 24) | ((uint32_t)(rgb[1] * 255 + 0.5f) << 16) |
+                    ((uint32_t)(rgb[2] * 255 + 0.5f) << 8) | 0xFF;
+        ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+        if (BotonAnimado(T("Listo"), ImVec2(240 * dpi, 0))) ImGui::CloseCurrentPopup();
+        ImGui::PopStyleColor();
+        ImGui::EndPopup();
+      }
+    }
+    ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ancho);
+    ImGui::TextWrapped("%s", T("Tu perfil se guarda solo en este aparato, sin contraseñas ni internet. Más adelante "
+                               "podrá servir para jugar en línea con Big Nemu."));
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+    std::string limpio = limpiarNombrePerfil(e.nombrePerfil);
+    float bw = (ancho - ImGui::GetStyle().ItemSpacing.x) / 2;
+    ImGui::BeginDisabled(limpio.empty());
+    ImGui::PushStyleColor(ImGuiCol_Button, colorVec(c.acento));
+    if (BotonAnimado(e.perfil.creado() ? T("Guardar") : T("Crear perfil"), ImVec2(bw, 0))) {
+      b.nombre = limpio;
+      if (!b.creado()) b.id = nuevoIdPerfil();
+      accion.tipo = AccionBiblioteca::GuardarPerfil;
+      accion.perfil = b;
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (BotonAnimado(T("Cancelar"), ImVec2(bw, 0))) ImGui::CloseCurrentPopup();
+    if (e.perfil.creado()) {
+      ImGui::PushStyleColor(ImGuiCol_Text, colorVec(c.textoSecundario));
+      if (BotonAnimado(T("Borrar perfil"), ImVec2(ancho, 0))) {
+        accion.tipo = AccionBiblioteca::BorrarPerfil;
+        ImGui::CloseCurrentPopup();
+      }
+      ImGui::PopStyleColor();
+    }
+    ImGui::EndPopup();
+  }
   if (anchoCerrar > 0) {  // cerrar Big Nemu (útil en pantalla completa, donde no hay barra de Windows)
     ImGui::SameLine();
     if (BotonAnimado("X##cerrar", ImVec2(ImGui::GetFrameHeight(), 0))) ImGui::OpenPopup("###confirmarCerrar");

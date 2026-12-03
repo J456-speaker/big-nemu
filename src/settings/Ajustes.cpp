@@ -154,6 +154,16 @@ Ajustes cargarAjustes(const fs::path& datos) {
     a.incluidosAgregados = j.value("incluidosAgregados", a.incluidosAgregados);
     a.musicaIncluida = j.value("musicaIncluida", a.musicaIncluida);
     a.musicaRepetir = j.value("musicaRepetir", a.musicaRepetir);
+    a.sonidos = j.value("sonidos", a.sonidos);
+    a.colorMarcos = j.value("colorMarcos", a.colorMarcos);
+    a.colorMenus = j.value("colorMenus", a.colorMenus);
+    if (j.contains("perfil") && j["perfil"].is_object()) {
+      const auto& p = j["perfil"];
+      a.perfil.id = p.value("id", std::string());
+      a.perfil.nombre = p.value("nombre", std::string());
+      a.perfil.avatar = p.value("avatar", 0);
+      a.perfil.color = p.value("color", a.perfil.color);
+    }
     a.idioma = j.value("idioma", a.idioma);
     a.fondoEnMovimiento = j.value("fondoEnMovimiento", a.fondoEnMovimiento);
     for (const auto& n : kNombresBotones) {
@@ -189,6 +199,12 @@ void guardarAjustes(const fs::path& datos, const Ajustes& a) {
   j["incluidosAgregados"] = a.incluidosAgregados;
   j["musicaIncluida"] = a.musicaIncluida;
   j["musicaRepetir"] = a.musicaRepetir;
+  j["sonidos"] = a.sonidos;
+  j["colorMarcos"] = a.colorMarcos;
+  j["colorMenus"] = a.colorMenus;
+  if (a.perfil.creado())
+    j["perfil"] = {{"id", a.perfil.id}, {"nombre", a.perfil.nombre}, {"avatar", a.perfil.avatar},
+                   {"color", a.perfil.color}};
   j["idioma"] = a.idioma;
   j["fondoEnMovimiento"] = a.fondoEnMovimiento;
   j["teclas"] = a.teclas;

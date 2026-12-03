@@ -36,10 +36,17 @@ class Nucleo {
   Nucleo(const Nucleo&) = delete;
   Nucleo& operator=(const Nucleo&) = delete;
 
-  void ejecutarCuadro(uint32_t botones);
+  void ejecutarCuadro(uint32_t botones);  // botones del jugador 1
+  // Multijugador local: botones de los jugadores 2 a 4 (puerto 1 a 3), para el próximo cuadro.
+  void fijarBotonesJugador(unsigned puerto, uint32_t botones);
+  uint32_t botonesJugador(unsigned puerto) const;
   // Sticks analógicos (N64): izquierdo y derecho, de -32767 a 32767 (Y positivo = abajo).
   void fijarEjes(int16_t izqX, int16_t izqY, int16_t derX, int16_t derY);
-  int16_t eje(int stick, int eje) const;  // stick 0 = izquierdo, 1 = derecho; eje 0 = X, 1 = Y
+  void fijarEjes(unsigned puerto, int16_t izqX, int16_t izqY, int16_t derX, int16_t derY);
+  // stick 0 = izquierdo, 1 = derecho; eje 0 = X, 1 = Y
+  int16_t eje(int stick, int eje, unsigned puerto = 0) const;
+  // Cuántas veces el núcleo preguntó por el control de ese puerto (para las pruebas).
+  unsigned consultasJugador(unsigned puerto) const;
   const uint32_t* imagen() const;
   int ancho() const;
   int alto() const;

@@ -21,4 +21,12 @@ EstiloControl estiloControl(SDL_GamepadType tipo);
 
 // Grupo de controles de una consola ("gameboy", "nes", "snes" o "n64").
 const char* grupoControles(Consola c);
+
+// Multijugador local: cuántos jugadores admite la consola (GB/GBC/GBA 1, NES y SNES 2, N64 4).
+int maxJugadores(Consola c);
+// Reparte los controles conectados entre los jugadores: el primero es el jugador 1, el segundo el 2...
+// Los que sobran manejan al jugador 1. Siempre devuelve maxJugadores(c) grupos.
+std::vector<std::vector<SDL_Gamepad*>> repartirControles(Consola c, const std::vector<SDL_Gamepad*>& controles);
+// Jugador (1, 2, ...) que le toca a un control según el orden de conexión; 0 si no está.
+int jugadorDeControl(const std::vector<SDL_Gamepad*>& controles, SDL_Gamepad* g);
 const char* nombreTecla(int scancode);

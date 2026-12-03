@@ -52,6 +52,25 @@ FONDOS
   "Fondo en movimiento" acerca el fondo despacio y agrega partículas de luz; se apaga
   ahí mismo o en Ajustes > General.
 
+TU PERFIL
+  El círculo junto a Ajustes es tu perfil de Big Nemu: un nombre, un avatar y un
+  color. Se guarda solo en esta computadora, sin contraseñas ni internet. Más
+  adelante podrá servir para jugar en línea con Big Nemu.
+
+MULTIJUGADOR LOCAL
+  Conecta varios controles para jugar en la misma computadora. El teclado y el
+  primer control son el jugador 1, el segundo control es el jugador 2, y así.
+  NES y Super Nintendo admiten 2 jugadores y Nintendo 64 hasta 4. Game Boy,
+  Game Boy Color y Game Boy Advance son de 1 jugador.
+
+PERSONALIZAR
+  En Ajustes > Personalizar puedes cambiar los efectos de sonido (Clásico,
+  Burbujas, Campanitas, Retro, Suave o Mis sonidos) y elegir con una rueda de
+  colores el color de los marcos de los juegos y carpetas y el de los mini menús.
+  Para usar tus propios sonidos, elige Mis sonidos, toca "Abrir carpeta de mis
+  sonidos" y pon ahí archivos .wav llamados mover, elegir, pausa, volver,
+  agregado y error.
+
 IDIOMA
   El botón ES/EN de la barra de arriba cambia todo el programa entre español e inglés.
   También está en Ajustes > General > Idioma. El programa recuerda tu elección.

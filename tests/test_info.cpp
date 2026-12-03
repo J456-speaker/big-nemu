@@ -11,7 +11,7 @@ TEST_CASE("info: muestra versión, núcleos encontrados y consolas") {
       {Consola::N64, {"Mupen64Plus-Next", "2.8"}}};
   for (const auto& [k, v] : infoPrograma(nucleos)) i[k] = v;
   CHECK(i["Programa"] == "Big Nemu");
-  CHECK(i["Versión"] == "3.2");
+  CHECK(i["Versión"] == "3.3");
   CHECK(i[u8"Núcleo GB / GBC / GBA"] == "mGBA 0.10.5");
   CHECK(i[u8"Núcleo NES"] == "FCEUmm fb919fb");
   CHECK(i[u8"Núcleo SNES"] == "Snes9x 1.63");

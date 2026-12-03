@@ -102,7 +102,9 @@ class App {
   void abrirDialogoAgregar();
   void jugar(const std::string& id);
   void salirDelJuego();
-  void avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido);
+  // jugador > 0: se agrega "Jugador N" al aviso (multijugador local)
+  void avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido, int jugador = 0);
+  void numerarControles();  // la luz de cada control muestra su número de jugador
   void actualizarEspacios();
   void aplicarPantallaCompleta();
   void aplicarVolumen();
@@ -152,6 +154,9 @@ class App {
   void abrirDialogoFondo();
   Modo modoAnterior_ = Modo::Biblioteca;
   void sonidoDeTransicion();
+  void aplicarPersonalizacion();  // paquete de sonidos y colores propios de los ajustes
+  void abrirCarpetaMisSonidos();
+  std::string sonidosAplicados_ = "-";
   bool corriendo_ = true;
   double acumulado_ = 0;
   int espacio_ = 1;
@@ -317,8 +322,9 @@ bool App::iniciar() {
   tema_.cargar(render_, base_ / "Tema", dpi, datos_ / "Fondos");
   tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
   vistaBib_.fondoEnMovimiento = ajustes_.fondoEnMovimiento;
+  vistaBib_.perfil = ajustes_.perfil;
   tema_.elegirFondo(ajustes_.fondo);
-  aplicarTema(tema_);
+  aplicarPersonalizacion();
   aplicarVolumen();
 
   aplicarPantallaCompleta();
@@ -659,7 +665,8 @@ void App::procesarEventos() {
       case SDL_EVENT_GAMEPAD_ADDED:
         if (SDL_Gamepad* g = SDL_OpenGamepad(ev.gdevice.which)) {
           controles_.push_back(g);
-          avisarControl(u8"Control conectado: ", g, "agregado");
+          numerarControles();
+          avisarControl(u8"Control conectado: ", g, "agregado", (int)controles_.size());
         }
         break;
       case SDL_EVENT_GAMEPAD_REMOVED:
@@ -668,6 +675,7 @@ void App::procesarEventos() {
             avisarControl(u8"Control desconectado: ", *it, "volver");
             SDL_CloseGamepad(*it);
             controles_.erase(it);
+            numerarControles();
             if (modo_ == Modo::Jugando) modo_ = Modo::Pausa;
             break;
           }
@@ -799,7 +807,12 @@ fs::path App::traer(const fs::path& p) {
 void App::avanzarJuego(double dt) {
   if (modo_ != Modo::Jugando || !emu_) return;
   const bool* teclado = SDL_GetKeyboardState(nullptr);
-  uint32_t botones = botonesDesde(ajustes_, juego_.consola, teclado, controles_);
+  // Multijugador local: el teclado, la pantalla táctil y el primer control son el jugador 1;
+  // el segundo control es el jugador 2, y así (según cuántos admita la consola).
+  const auto jugadores = repartirControles(juego_.consola, controles_);
+  uint32_t botones = botonesDesde(ajustes_, juego_.consola, teclado, jugadores[0]);
+  for (size_t p = 1; p < jugadores.size(); ++p)
+    emu_->fijarBotonesJugador((unsigned)p, botonesDesde(ajustes_, juego_.consola, nullptr, jugadores[p]));
   apretadosTactil_ = 0;
   if (tactil_) {
     std::vector<std::pair<float, float>> dedos;
@@ -809,8 +822,10 @@ void App::avanzarJuego(double dt) {
     botones |= apretadosTactil_;
   }
   if (juego_.consola == Consola::N64) {
-    auto ej = ejesDesde(ajustes_, juego_.consola, teclado, controles_);
-    emu_->fijarEjes(ej[0], ej[1], ej[2], ej[3]);
+    for (size_t p = 0; p < jugadores.size(); ++p) {
+      auto ej = ejesDesde(ajustes_, juego_.consola, p == 0 ? teclado : nullptr, jugadores[p]);
+      emu_->fijarEjes((unsigned)p, ej[0], ej[1], ej[2], ej[3]);
+    }
   }
   bool rapido = teclado[SDL_SCANCODE_SPACE];
 
@@ -885,9 +900,15 @@ void App::dibujarPanelJuego(float desp) {
   SDL_RenderTexture(render_, texJuego_, nullptr, &r);
 }
 
-void App::avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido) {
+void App::numerarControles() {
+  for (size_t i = 0; i < controles_.size(); ++i) SDL_SetGamepadPlayerIndex(controles_[i], (int)i);
+}
+
+void App::avisarControl(const char* prefijo, SDL_Gamepad* g, const char* sonido, int jugador) {
   const char* nombre = SDL_GetGamepadName(g);
-  avisoControl_ = {Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control"))),
+  std::string texto = Tm(std::string(prefijo) + (nombre && *nombre ? nombre : T("control")));
+  if (jugador > 1) texto += "  \xc2\xb7  " + std::string(T("Jugador")) + " " + std::to_string(jugador);
+  avisoControl_ = {texto,
                    estiloControl(SDL_GetGamepadType(g)), std::string(prefijo).find("desconectado") == std::string::npos,
                    ImGui::GetTime()};
   tema_.sonar(sonido);
@@ -966,7 +987,13 @@ void App::dibujar() {
       if (a.tipo == AccionBiblioteca::Jugar) jugar(a.id);
       else if (a.tipo == AccionBiblioteca::Agregar) abrirDialogoAgregar();
       else if (a.tipo == AccionBiblioteca::AbrirAjustes) modo_ = Modo::Ajustes;
-      else if (a.tipo == AccionBiblioteca::CerrarPrograma) corriendo_ = false;  // al salir se guarda todo
+      else if (a.tipo == AccionBiblioteca::CerrarPrograma) corriendo_ = false;
+      else if (a.tipo == AccionBiblioteca::GuardarPerfil || a.tipo == AccionBiblioteca::BorrarPerfil) {
+        ajustes_.perfil = a.tipo == AccionBiblioteca::GuardarPerfil ? a.perfil : Perfil{};
+        vistaBib_.perfil = ajustes_.perfil;
+        guardarAjustes(datos_, ajustes_);
+        tema_.sonar(a.tipo == AccionBiblioteca::GuardarPerfil ? "agregado" : "volver");
+      }  // al salir se guarda todo
       else if (a.tipo == AccionBiblioteca::JuegosGratis) {
         SDL_OpenURL("https://hh.gbdev.io/");
         vistaBib_.avisar(T("Abriendo Homebrew Hub en tu navegador. Descarga el juego y arrástralo aquí."),
@@ -1055,6 +1082,16 @@ void App::dibujar() {
         abrirDialogoImportar();
       }
       if (volumenAntes != ajustes_.volumen) aplicarVolumen();
+      if (ajustes_.sonidos != sonidosAplicados_) {
+        aplicarPersonalizacion();
+        tema_.sonar("elegir");  // para escuchar cómo suena el paquete nuevo
+      }
+      if (ajustes_.colorMarcos != tema_.colorMarcos() || ajustes_.colorMenus != tema_.colorMenus())
+        aplicarPersonalizacion();
+      if (vistaAjustes_.pedirMisSonidos) {
+        vistaAjustes_.pedirMisSonidos = false;
+        abrirCarpetaMisSonidos();
+      }
       if (ajustes_.idioma != codigoDeIdioma(idiomaActual())) fijarIdioma(idiomaDeCodigo(ajustes_.idioma));
       tema_.fijarMovimiento(ajustes_.fondoEnMovimiento);
       vistaBib_.fondoEnMovimiento = ajustes_.fondoEnMovimiento;
@@ -1103,6 +1140,28 @@ void App::dibujar() {
     SDL_RenderFillRect(render_, &todo);
     dibujarPanelJuego((float)((1.0 - visible) * h));
   }
+}
+
+void App::aplicarPersonalizacion() {
+  if (ajustes_.sonidos != sonidosAplicados_) {
+    tema_.elegirSonidos(ajustes_.sonidos, datos_ / "Sonidos");
+    sonidosAplicados_ = ajustes_.sonidos;
+  }
+  tema_.fijarColoresPropios(ajustes_.colorMarcos, ajustes_.colorMenus);
+  aplicarTema(tema_);
+}
+
+void App::abrirCarpetaMisSonidos() {
+  fs::path carpeta = datos_ / "Sonidos";
+  std::error_code ec;
+  fs::create_directories(carpeta, ec);
+  std::string ruta = fs::absolute(carpeta, ec).generic_u8string(), url = "file://";
+  if (!ruta.empty() && ruta[0] != '/') url += '/';  // Windows: file:///C:/...
+  for (char ch : ruta) {
+    if (ch == ' ') url += "%20";
+    else url += ch;
+  }
+  SDL_OpenURL(url.c_str());
 }
 
 // Efectos de sonido al pasar de una pantalla a otra.

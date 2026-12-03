@@ -1,8 +1,11 @@
 #pragma once
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
+
+#include "core/Perfil.h"
 
 // Nombres de los botones de la consola, en el orden en que se muestran.
 extern const std::vector<std::string> kNombresBotones;
@@ -21,6 +24,10 @@ struct Ajustes {
   bool musicaRepetir = false;  // true: repite la canción; false: lista de reproducción  // versión de la música incluida que ya se agregó (2 = Big Nemu - Plaza)
   std::string idioma = "es";       // "es" o "en"
   bool fondoEnMovimiento = true;   // acercamiento lento y partículas sobre el fondo  // ya se agregaron el juego y la canción de fábrica           // nombre del fondo elegido (sin extensión)
+  std::string sonidos;              // paquete de efectos de sonido ("" = Clásico)
+  uint32_t colorMarcos = 0;         // 0xRRGGBBAA; 0 = el color del tema
+  uint32_t colorMenus = 0;
+  Perfil perfil;                    // perfil local de Big Nemu
   std::map<std::string, int> teclas;          // Game Boy: botón -> SDL_Scancode
   std::map<std::string, int> botonesControl;  // Game Boy: botón -> SDL_GamepadButton
   // Las demás consolas ("nes", "snes"): grupo -> botón -> tecla / botón del control

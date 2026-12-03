@@ -13,7 +13,7 @@ mkdir -p "$S/Nucleos" "$S/Licencias" && cp build-windows/Nucleos/*.dll "$S/Nucle
 x86_64-w64-mingw32-strip "$S"/Nucleos/*.dll
 # Textos con saltos de línea de Windows para el Bloc de notas
 for f in "$S"/*.txt "$S"/Licencias/*.txt "$S"/Tema/LEEME-ARTE.txt "$S"/Tema/tema.json; do sed -i 's/\r\{0,1\}$/\r/' "$f"; done
-rm -f dist/BigNemu-v3.2.zip
-python3 scripts/zipear.py build-paquete "Big Nemu" dist/BigNemu-v3.2.zip
+rm -f dist/BigNemu-v3.3.zip
+python3 scripts/zipear.py build-paquete "Big Nemu" dist/BigNemu-v3.3.zip
 python3 scripts/zipear.py "$S" Tema dist/Tema-NocheRetro.zip
-ls -la dist/BigNemu-v3.2.zip
+ls -la dist/BigNemu-v3.3.zip

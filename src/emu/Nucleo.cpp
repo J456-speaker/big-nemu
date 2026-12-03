@@ -103,8 +103,10 @@ struct NucleoInterno {
   int ancho = 0, alto = 0;
   std::vector<int16_t> audio;
   size_t audioLeido = 0;  // muestras ya entregadas del principio de "audio"
-  uint32_t botones = 0;
-  int16_t ejes[2][2] = {};
+  static constexpr unsigned kPuertos = 4;
+  uint32_t botones[kPuertos] = {};
+  int16_t ejes[kPuertos][2][2] = {};
+  unsigned consultas[kPuertos] = {};
   // Opciones que el núcleo declara, con su valor predeterminado (las de kOpciones mandan).
   std::map<std::string, std::string> opciones;
 
@@ -502,12 +504,14 @@ size_t RETRO_CALLCONV lote(const int16_t* datos, size_t cuadros) {
 void RETRO_CALLCONV sondeo() {}
 
 int16_t RETRO_CALLCONV estadoBoton(unsigned puerto, unsigned dispositivo, unsigned indice, unsigned id) {
-  if (!activo || puerto != 0) return 0;
+  if (!activo || puerto >= NucleoInterno::kPuertos) return 0;
+  ++activo->consultas[puerto];
   if (dispositivo == RETRO_DEVICE_ANALOG)
-    return indice <= 1 && id <= 1 ? activo->ejes[indice][id] : 0;
+    return indice <= 1 && id <= 1 ? activo->ejes[puerto][indice][id] : 0;
   if (dispositivo != RETRO_DEVICE_JOYPAD) return 0;
-  if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(activo->botones & 0xFFFF);
-  return id < 16 ? (int16_t)((activo->botones >> id) & 1) : 0;
+  const uint32_t b = activo->botones[puerto];
+  if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(b & 0xFFFF);
+  return id < 16 ? (int16_t)((b >> id) & 1) : 0;
 }
 }  // namespace
 
@@ -583,7 +587,8 @@ std::unique_ptr<Nucleo> Nucleo::abrir(const fs::path& libreria, const RomCargada
     return nullptr;
   }
   n.juegoCargado = true;
-  if (n.set_controller_port_device) n.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+  if (n.set_controller_port_device)  // los 4 puertos con control, para el multijugador local
+    for (unsigned p = 0; p < NucleoInterno::kPuertos; ++p) n.set_controller_port_device(p, RETRO_DEVICE_JOYPAD);
   n.get_system_av_info(&n.av);
   if (n.usaGL && !n.crearGL(error)) {
     n.cerrar();
@@ -612,19 +617,32 @@ Nucleo::~Nucleo() {
 }
 
 void Nucleo::ejecutarCuadro(uint32_t botones) {
-  d_->botones = botones;
+  d_->botones[0] = botones;
   NucleoInterno::ContextoActivo gl(*d_);
   d_->run();
 }
 
-void Nucleo::fijarEjes(int16_t izqX, int16_t izqY, int16_t derX, int16_t derY) {
-  d_->ejes[0][0] = izqX;
-  d_->ejes[0][1] = izqY;
-  d_->ejes[1][0] = derX;
-  d_->ejes[1][1] = derY;
+void Nucleo::fijarEjes(int16_t izqX, int16_t izqY, int16_t derX, int16_t derY) { fijarEjes(0, izqX, izqY, derX, derY); }
+
+void Nucleo::fijarEjes(unsigned p, int16_t izqX, int16_t izqY, int16_t derX, int16_t derY) {
+  if (p >= NucleoInterno::kPuertos) return;
+  d_->ejes[p][0][0] = izqX;
+  d_->ejes[p][0][1] = izqY;
+  d_->ejes[p][1][0] = derX;
+  d_->ejes[p][1][1] = derY;
 }
 
-int16_t Nucleo::eje(int stick, int e) const { return (stick >= 0 && stick < 2 && e >= 0 && e < 2) ? d_->ejes[stick][e] : 0; }
+void Nucleo::fijarBotonesJugador(unsigned p, uint32_t b) {
+  if (p >= 1 && p < NucleoInterno::kPuertos) d_->botones[p] = b;
+}
+
+uint32_t Nucleo::botonesJugador(unsigned p) const { return p < NucleoInterno::kPuertos ? d_->botones[p] : 0; }
+
+unsigned Nucleo::consultasJugador(unsigned p) const { return p < NucleoInterno::kPuertos ? d_->consultas[p] : 0; }
+
+int16_t Nucleo::eje(int stick, int e, unsigned p) const {
+  return (p < NucleoInterno::kPuertos && stick >= 0 && stick < 2 && e >= 0 && e < 2) ? d_->ejes[p][stick][e] : 0;
+}
 
 const uint32_t* Nucleo::imagen() const { return d_->imagen.data(); }
 int Nucleo::ancho() const { return d_->ancho; }

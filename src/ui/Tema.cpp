@@ -110,17 +110,9 @@ void Tema::cargar(SDL_Renderer* renderer, const fs::path& carpeta, float escalaD
       imagenes_[n] = t;
   }
   recargarFondos();
-  for (const char* n : kSonidos) {
-    Sonido s;
-    Uint8* buf = nullptr;
-    Uint32 len = 0;
-    std::string ruta = (carpeta / (std::string(n) + ".wav")).u8string();
-    if (SDL_LoadWAV(ruta.c_str(), &s.spec, &buf, &len)) {
-      s.datos.assign(buf, buf + len);
-      SDL_free(buf);
-      sonidos_[n] = std::move(s);
-    }
-  }
+  sonidos_.clear();
+  paquete_.clear();
+  cargarSonidos(carpeta, false);
 
   // Fuente: la del tema, si no Segoe UI (Windows) o DejaVu (Linux), si no la de ImGui.
   ImGuiIO& io = ImGui::GetIO();
@@ -285,6 +277,42 @@ std::string Tema::nombreFondo() const {
   return lista_.empty() ? "" : lista_[fondoActual_].ruta.stem().u8string();
 }
 
+void Tema::cargarSonidos(const fs::path& carpeta, bool soloFaltantes) {
+  for (const char* n : kSonidos) {
+    if (soloFaltantes && sonidos_.count(n)) continue;
+    Sonido s;
+    Uint8* buf = nullptr;
+    Uint32 len = 0;
+    std::string ruta = (carpeta / (std::string(n) + ".wav")).u8string();
+    if (SDL_LoadWAV(ruta.c_str(), &s.spec, &buf, &len)) {
+      s.datos.assign(buf, buf + len);
+      SDL_free(buf);
+      sonidos_[n] = std::move(s);
+    }
+  }
+}
+
+std::vector<std::string> Tema::paquetesSonido() const {
+  std::vector<std::string> v{""};  // Clásico
+  std::error_code ec;
+  std::vector<std::string> carpetas;
+  for (const auto& e : fs::directory_iterator(carpetaTema_ / "Sonidos", ec))
+    if (e.is_directory(ec)) carpetas.push_back(e.path().filename().u8string());
+  std::sort(carpetas.begin(), carpetas.end());
+  v.insert(v.end(), carpetas.begin(), carpetas.end());
+  v.push_back(kMisSonidos);
+  return v;
+}
+
+void Tema::elegirSonidos(const std::string& paquete, const fs::path& carpetaMios) {
+  sonidos_.clear();
+  paquete_ = paquete;
+  if (paquete == kMisSonidos) cargarSonidos(carpetaMios, false);
+  else if (!paquete.empty()) cargarSonidos(carpetaTema_ / "Sonidos" / fs::u8path(paquete), false);
+  cargarSonidos(carpetaTema_, true);  // lo que falte, del Clásico
+  if (paquete != kMisSonidos && !paquete.empty() && sonidos_.empty()) paquete_.clear();
+}
+
 void Tema::sonar(const std::string& nombre) {
   auto it = sonidos_.find(nombre);
   if (it == sonidos_.end() || volumen_ <= 0) return;
@@ -349,4 +377,12 @@ void aplicarTema(const Tema& tema) {
   col[ImGuiCol_DragDropTarget] = acento;  // marco al soltar un juego sobre una carpeta
   col[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.55f);
   col[ImGuiCol_TextSelectedBg] = acentoSuave;
+  if (uint32_t m = tema.colorMenus()) {  // color propio de los mini menús
+    ImVec4 v = colorVec(m);
+    v.w = 0.96f;
+    col[ImGuiCol_PopupBg] = v;
+    col[ImGuiCol_Border] = ImVec4(std::min(1.f, v.x * 1.6f + 0.15f), std::min(1.f, v.y * 1.6f + 0.15f),
+                                  std::min(1.f, v.z * 1.6f + 0.15f), 0.6f);
+    st.PopupBorderSize = 1;
+  }
 }
